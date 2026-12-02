@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 연구소 출입문을 열어라</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="escape.css">
+<style>
+  html, body { margin: 0; background: #f4f6f8; }
+  .es-page { max-width: 1040px; margin: 0 auto; padding: 22px 16px 40px; }
+  /* 끼웠을 때(bare): 바탕 투명, 여백 최소 */
+  html.embedded, html.embedded body { background: transparent; }
+  html.embedded .es-page { padding: 0; }
+</style>
+</head>
+<body>
+  <div class="es-page"><div id="app"></div></div>
+
+  <script src="content.js"></script>
+  <script src="escape.js"></script>
+  <script>
+    var params = new URLSearchParams(location.search);
+    var embedded = window.parent && window.parent !== window;
+    function toParent(msg) { if (embedded) window.parent.postMessage(msg, "*"); }
+    if (embedded) document.documentElement.classList.add("embedded");
+
+    // 세트 (안 고르면 ailab)
+    var setName = params.get("set") || "ailab";
+    var content = (window.ESCAPE_CONTENTS || {})[setName] || (window.ESCAPE_CONTENTS || {}).ailab;
+
+    // 처음 열 때만 정답 보기 (?answers=1). 그 뒤 토글은 메시지로만.
+    var startAnswers = params.get("answers") === "1";
+
+    // 개발 확인용 ?pieces=N (5단계에서 지움)
+    var devPieces = parseInt(params.get("pieces"), 10) || 0;
+
+    // 학생 정보 (일일 연구원증) — 주소로 받으면 씀
+    var student = null;
+    if (params.get("name") || params.get("grade") || params.get("klass") || params.get("no")) {
+      student = {
+        name: params.get("name") || "",
+        grade: params.get("grade") || "",
+        klass: params.get("klass") || "",
+        no: params.get("no") || "",
+      };
+    }
+
+    var inst = EscapeRoom.mount(document.getElementById("app"), {
+      content: content,
+      set: setName,
+      answers: startAnswers,
+      devPieces: devPieces,
+      student: student,
+      code: params.get("code") || "local",
+      embedded: embedded,
+      // 교사 활동지 화면은 저장하지 않고 늘 처음부터(?persist=0)
+      persist: params.get("persist") !== "0",
+      onChange: function (state) {
+        toParent({ source: "escape-engine", type: "escape:state",
+          pieces: state.pieces, done: state.done, tries: state.tries, answers: state.answers });
+      },
+      onSolved: function () {
+        toParent({ source: "escape-engine", type: "escape:solved" });
+      },
+    });
+
+    // 바깥 → 모듈
+    window.addEventListener("message", function (e) {
+      var d = e.data || {};
+      if (d.type === "escape:answers") inst.setAnswers(!!d.on);
+      else if (d.type === "escape:reset") inst.reset();
+      else if (d.type === "escape:get" && e.source) {
+        e.source.postMessage({ source: "escape-engine", type: "escape:state", state: inst.getState() }, "*");
+      }
+    });
+
+    toParent({ source: "escape-engine", type: "escape:ready", state: inst.getState() });
+  </script>
+</body>
+</html>
