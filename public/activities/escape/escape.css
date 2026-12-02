@@ -86,7 +86,7 @@
 /* 머리 줄 · 아래 줄의 테두리 버튼(전체화면 · 도움말) — 이번 단계는 모양만 */
 .es-ghost {
   display: inline-flex; align-items: center; gap: 6px;
-  height: 40px; padding: 0 12px;
+  height: 44px; padding: 0 12px;
   background: #fff; border: 2.5px solid var(--ink); border-radius: 12px;
   font-size: 14.5px; font-weight: 700; color: var(--ink);
   cursor: pointer;
@@ -488,3 +488,110 @@
 }
 .es-car-guide { flex: 1 1 auto; text-align: right; font-size: 13.5px; font-weight: 700; color: #cdd5e3; word-break: keep-all; }
 .es-car-guide.wrong { color: #ffc078; }
+
+/* ---------- 출입문 ---------- */
+.es-door { background: #fff; display: flex; flex-direction: row; align-items: stretch; }
+.es-door-left {
+  position: relative; flex: none; width: 404px; align-self: stretch;
+  background: #eaf1f6; border-right: 3px solid var(--ink);
+  overflow: hidden;
+}
+.es-door-band { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: #f4d9b0; }
+.es-door-hole { position: absolute; left: 47px; top: 204px; width: 304px; height: 372px; overflow: hidden; z-index: 1; }
+.es-door-lab { position: absolute; left: 0; top: 0; width: 304px; height: 372px; object-fit: cover; }
+.es-door-leaf { position: absolute; top: 0; width: 152px; height: 372px; transition: transform 1.1s ease; }
+.es-door-leaf.l { left: 0; }
+.es-door-leaf.r { left: 152px; transform: scaleX(-1); }
+.es-door-leaf.l.open { transform: translateX(-150px); }
+.es-door-leaf.r.open { transform: translateX(150px) scaleX(-1); }
+.es-door-frame { position: absolute; left: 9px; top: 28px; width: 380px; height: 557px; z-index: 2; }
+.es-door-keeper { position: absolute; left: 86px; top: 89px; width: 226px; height: 97px; z-index: 3; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { .es-door-leaf { transition: none; } }
+
+.es-door-right { flex: 1 1 auto; min-width: 0; overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.es-door-bubble {
+  align-self: flex-start; max-width: 100%;
+  background: #fff; border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink); padding: 11px 14px;
+  font-size: 15.5px; line-height: 1.45; color: var(--ink); word-break: keep-all;
+}
+
+/* 주황 출입 카드 */
+.es-door-card { background: var(--orange); border: 3px solid var(--ink); border-radius: 14px; padding: 13px 15px; }
+.es-door-cardhead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.es-door-cardpieces { display: inline-flex; gap: 3px; }
+.es-door-minipiece { width: 18px; height: auto; display: block; }
+.es-door-cardtitle { font-family: "Do Hyeon", sans-serif; font-size: 18px; color: var(--ink); }
+.es-door-barcode {
+  margin-left: auto; width: 46px; height: 24px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px);
+}
+.es-door-sentence { font-size: 18px; line-height: 2.1; color: var(--ink); font-weight: 600; word-break: keep-all; }
+.es-blank {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 104px; height: 34px; margin: 0 2px; padding: 0 10px; vertical-align: middle;
+  border: 2px dashed var(--ink); border-radius: 9px; background: rgba(255,255,255,.35);
+  font-size: 16px; font-weight: 800;
+}
+.es-blank.filled { border-style: solid; background: #ebfbee; color: var(--green); border-color: var(--green); }
+.es-blank.ans { background: rgba(255,255,255,.55); color: var(--sub); border-style: solid; opacity: .8; }
+
+/* 단계 영역 */
+.es-door-step { display: flex; flex-direction: column; gap: 10px; }
+.es-door-inst { font-size: 18px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.es-wordrow { display: flex; flex-wrap: wrap; gap: 9px; }
+.es-word {
+  min-height: 44px; padding: 0 16px;
+  background: #fff; border: 2.5px solid var(--ink); border-radius: 12px;
+  font-size: 16px; font-weight: 800; color: var(--ink); cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(23,32,54,.16);
+}
+.es-door .es-choice { font-size: 16px; }
+.es-door-wrong { font-size: 14px; font-weight: 700; color: var(--orange-ink); word-break: keep-all; }
+.es-door-help2 { font-size: 13px; color: var(--sub); word-break: keep-all; }
+
+/* 단계 3: 일일 연구원증(크게) 위, 다음에 할 일(폭 전체) 아래 */
+.es-door-end { flex-direction: column; gap: 16px; align-items: stretch; }
+.es-pass {
+  align-self: flex-start; width: 330px; max-width: 100%; transform: rotate(-2deg);
+  background: #fff; border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 5px 6px 0 rgba(23,32,54,.18); overflow: hidden;
+}
+.es-pass-head { background: #2b3a55; color: #fff; font-weight: 800; font-size: 16px; padding: 9px 15px; }
+.es-pass-body { display: flex; align-items: center; gap: 15px; padding: 15px; }
+.es-pass-photo { width: 72px; height: 72px; flex: none; border: 2px solid #c6ccd8; border-radius: 12px; background: #f3f5fa; display: flex; align-items: center; justify-content: center; }
+.es-pass-photo .es-ic svg { width: 44px; height: 44px; }
+.es-pass-name { font-size: 24px; font-weight: 800; color: var(--ink); min-height: 28px; }
+.es-pass-class { font-size: 15px; color: var(--sub); margin-top: 3px; }
+.es-pass-lab { font-size: 13.5px; color: var(--orange-ink); font-weight: 700; margin-top: 5px; }
+.es-nextbox { width: 100%; box-sizing: border-box; border: 2.5px dashed #b4bccb; border-radius: 12px; padding: 13px 15px; background: #fcfdff; }
+.es-nextbox-head { font-size: 13px; font-weight: 800; color: var(--sub); margin-bottom: 6px; }
+.es-nextbox-text { font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.5; word-break: keep-all; }
+
+/* ---------- 도움말 창 ---------- */
+.es-modal {
+  position: absolute; inset: 0; z-index: 50;
+  background: rgba(13, 20, 36, .45);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.es-modal-panel {
+  width: 440px; max-width: 100%; max-height: 90%; overflow: auto;
+  background: #fff; border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 6px 6px 0 rgba(23,32,54,.25); padding: 16px 18px;
+}
+.es-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.es-modal-title { font-family: "Do Hyeon", sans-serif; font-size: 20px; color: var(--ink); }
+.es-modal-close {
+  width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 2.5px solid var(--ink); border-radius: 10px; color: var(--ink); cursor: pointer;
+}
+.es-modal-close .es-ic svg { width: 18px; height: 18px; }
+.es-modal-sect { margin-bottom: 12px; }
+.es-modal-label { font-size: 12.5px; font-weight: 800; color: var(--sub); margin-bottom: 5px; }
+.es-modal-inst { font-size: 17px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.es-modal-hints { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.es-modal-hints li { font-size: 15px; color: var(--ink); word-break: keep-all; line-height: 1.45; }
+
+/* ---------- 전체화면 ---------- */
+.es-stage:fullscreen { align-items: center; height: 100%; background: #0d1424; }
+.es-stage:fullscreen .es-board { transform-origin: center center; }

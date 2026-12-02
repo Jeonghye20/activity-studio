@@ -57,6 +57,12 @@
   function bookIcon() {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="#172036" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg>';
   }
+  function closeIcon() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  }
+  function personIcon() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#5d6880" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+  }
 
   function mount(root, opts) {
     opts = opts || {};
@@ -90,6 +96,11 @@
     }
     var st = freshState();
     var shownAnswers = !!opts.answers;
+    var justFound = false;     // 조각을 방금 찾음 → 로비 복귀 시 2초 칭찬
+    var lobbyPraise = false;   // 로비 지킴이 칭찬 표정(2초)
+    var doorSurprise = false;  // 출입문에서 맞지 않는 답 → 다음 누름까지 놀람
+    var helpOpen = false;      // 도움말 창 열림
+    var praiseTimer = null;
 
     // 저장된 상태 이어 하기
     if (persist) {
@@ -129,6 +140,13 @@
     // ---- 화면 이동 ----
     function go(view) {
       if (view === "door" && !allPieces()) { shakeDoorNote(); return; }
+      helpOpen = false;
+      if (view === "door") doorSurprise = false;
+      if (view === "lobby" && justFound) {
+        justFound = false; lobbyPraise = true;
+        if (praiseTimer) clearTimeout(praiseTimer);
+        praiseTimer = setTimeout(function () { lobbyPraise = false; render(); }, 2000);
+      }
       st.view = view;
       render(); emit();
     }
@@ -146,8 +164,16 @@
     stage.append(board);
     root.append(stage);
 
-    // 끼운 자리가 1040px 보다 좁으면 판 전체를 비율대로 줄임
+    // 끼운 자리가 1040px 보다 좁으면 판 전체를 비율대로 줄임. 전체화면이면 화면에 맞게 키움
     function fit() {
+      if (document.fullscreenElement) {
+        var availW = stage.clientWidth || window.innerWidth;
+        var availH = stage.clientHeight || window.innerHeight;
+        var fs = Math.min(availW / 1040, availH / 720);
+        board.style.transform = "scale(" + fs + ")";
+        stage.style.height = "";
+        return;
+      }
       var avail = stage.clientWidth || root.clientWidth || 1040;
       var scale = avail < 1040 ? avail / 1040 : 1;
       board.style.transform = scale < 1 ? "scale(" + scale + ")" : "";
@@ -180,9 +206,13 @@
         h("span", "es-slots", null, slots),
       ];
       if (onLobby) rightKids.push(h("span", "es-head-count", { text: C.header.pieceCount[pieceCount()] }));
-      // 전체화면 버튼 (이번 단계는 모양만 — 포커스는 되지만 동작은 3단계에서 붙임)
-      rightKids.push(h("button", "es-ghost es-full", { type: "button", "aria-label": C.header.fullscreen },
-        [svg(expandIcon()), h("span", null, { text: C.header.fullscreen })]));
+      // 도움말 버튼 (전시물 · 출입문 머리 줄, 전체화면 왼쪽). 로비는 아래 줄에 둠
+      if (!onLobby) rightKids.push(h("button", "es-ghost es-help", { type: "button", on: { click: openHelp } },
+        [svg(helpIcon()), h("span", null, { text: C.header.help })]));
+      // 전체화면 버튼
+      var fullLabel = isFull() ? C.header.fullscreenExit : C.header.fullscreen;
+      rightKids.push(h("button", "es-ghost es-full", { type: "button", "aria-label": fullLabel, on: { click: toggleFull } },
+        [svg(expandIcon()), h("span", null, { text: fullLabel })]));
       var right = h("div", "es-head-r", null, rightKids);
       return h("div", "es-head", null, [left, right]);
     }
@@ -199,8 +229,8 @@
       // 간판 글자
       body.append(h("div", "es-sign", { style: pos(lay.sign) + ";width:" + lay.sign.w + "px;height:" + lay.sign.h + "px", text: L.sign }));
 
-      // 지킴이 화면 (표정은 상태에 따라 — 이번 단계는 기본)
-      body.append(h("img", "es-keeper", { src: A + C.assets.keeperDefault, alt: "출입문 지킴이",
+      // 지킴이 화면 (표정은 상태에 따라)
+      body.append(h("img", "es-keeper", { src: A + keeperFace(), alt: "출입문 지킴이",
         style: pos(lay.keeper) + ";width:" + lay.keeper.w + "px;height:" + lay.keeper.h + "px" }));
 
       // 말풍선
@@ -256,8 +286,8 @@
         h("div", "es-inst", null, [hlFrag(inst)]),
         h("div", "es-bottom-r", null, [
           h("span", "es-door-note", { text: L.doorLockedNote }),
-          // 도움말 버튼 (이번 단계는 모양만 — 포커스는 되지만 동작은 3단계에서 붙임)
-          h("button", "es-ghost es-help", { type: "button" },
+          // 도움말 버튼 (로비는 아래 줄)
+          h("button", "es-ghost es-help", { type: "button", on: { click: openHelp } },
             [svg(helpIcon()), h("span", null, { text: C.header.help })]),
         ]),
       ]);
@@ -292,7 +322,7 @@
       var def = KO()[q];
       st.kiosk[q] = i;
       if (i !== def.answer) { st.kiosk.wrong[q] += 1; }
-      else if (q === "q2" && st.kiosk.q1 === KO().q1.answer) { st.pieces.kiosk = true; }
+      else if (q === "q2" && st.kiosk.q1 === KO().q1.answer) { st.pieces.kiosk = true; justFound = true; }
       render(); emit();
     }
 
@@ -450,7 +480,7 @@
     }
     function fansSend() {
       if (st.fans.solved) return;
-      if (fansCorrect()) { st.fans.solved = true; st.pieces.fans = true; st.fans.result = "done"; }
+      if (fansCorrect()) { st.fans.solved = true; st.pieces.fans = true; st.fans.result = "done"; justFound = true; }
       else { st.fans.tries += 1; st.fans.result = "wrong"; }
       render(); emit();
     }
@@ -542,7 +572,7 @@
       var def = carScenes()[st.car.step];
       if (label === def.answer) {
         st.car.step += 1;
-        if (carArrived()) st.pieces.car = true;
+        if (carArrived()) { st.pieces.car = true; justFound = true; }
       } else {
         st.car.wrongAt[st.car.step] += 1;
       }
@@ -665,11 +695,213 @@
       ]);
     }
 
+    // ---------- 지킴이 표정 ----------
+    function keeperFace() {
+      if (st.view === "door") {
+        if (st.door.open) return C.assets.keeperPraise;
+        if (doorSurprise) return C.assets.keeperSurprise;
+        return C.assets.keeperDefault;
+      }
+      if (st.view === "lobby" && lobbyPraise) return C.assets.keeperPraise;
+      return C.assets.keeperDefault;
+    }
+
+    // ---------- 출입문 (마지막 문) ----------
+    function doorStep() {
+      if (st.door.open) return 3;
+      if (st.door.blanks.every(function (b) { return b != null; })) return 2;
+      return 1;
+    }
+    function doorWord(word) {
+      if (doorStep() !== 1) return;
+      doorSurprise = false;
+      var target = st.door.blanks.indexOf(null);
+      if (target < 0) return;
+      if (C.door.blankAccept[target].indexOf(word) >= 0) st.door.blanks[target] = word;
+      else { st.door.blankWrong += 1; doorSurprise = true; }
+      render(); emit();
+    }
+    function doorLast(i) {
+      if (doorStep() !== 2) return;
+      doorSurprise = false;
+      st.door.last = i;
+      if (i === C.door.lastQ.answer) st.door.open = true;
+      else { st.door.lastWrong += 1; doorSurprise = true; }
+      render(); emit();
+    }
+
+    function doorBody() {
+      var D = C.door;
+      var body = h("div", "es-ebody es-door");
+      body.append(doorGraphic());
+      body.append(doorRight(D));
+      return body;
+    }
+    function doorGraphic() {
+      var open = st.door.open;
+      var hole = h("div", "es-door-hole", null, [
+        h("img", "es-door-lab", { src: A + "door-lab.jpg", alt: "" }),
+        h("img", "es-door-leaf l" + (open ? " open" : ""), { src: A + "door-panel.png", alt: "" }),
+        h("img", "es-door-leaf r" + (open ? " open" : ""), { src: A + "door-panel.png", alt: "" }),
+      ]);
+      return h("div", "es-door-left", null, [
+        h("div", "es-door-band"),
+        hole,
+        h("img", "es-door-frame", { src: A + "door-frame.png", alt: "" }),
+        h("img", "es-door-keeper", { src: A + keeperFace(), alt: "지킴이" }),
+      ]);
+    }
+    function doorRight(D) {
+      var step = doorStep();
+      var sayKey = step === 3 ? "open" : step === 2 ? "last" : "blank";
+      var right = h("div", "es-door-right", null, [
+        h("div", "es-door-bubble", null, [h("div", null, { text: D.keeperSay[sayKey] })]),
+        doorCard(D),
+      ]);
+      if (step === 1) right.append(doorStep1(D));
+      else if (step === 2) right.append(doorStep2(D));
+      else right.append(doorStep3(D));
+      return right;
+    }
+    function pieceMini() { return h("img", "es-door-minipiece", { src: A + "card-piece.png", alt: "" }); }
+    function doorCard(D) {
+      var sent = h("div", "es-door-sentence");
+      D.sentence.forEach(function (seg) {
+        if (seg.t != null) { sent.append(document.createTextNode(seg.t)); return; }
+        var val = st.door.blanks[seg.blank];
+        if (val != null) sent.append(h("span", "es-blank filled", { text: val }));
+        else if (shownAnswers) sent.append(h("span", "es-blank ans", { text: D.blankAccept[seg.blank][0] }));
+        else sent.append(h("span", "es-blank"));
+      });
+      return h("div", "es-door-card", null, [
+        h("div", "es-door-cardhead", null, [
+          h("span", "es-door-cardpieces", null, [pieceMini(), pieceMini(), pieceMini()]),
+          h("span", "es-door-cardtitle", { text: D.cardTitle }),
+          h("span", "es-door-barcode", { "aria-hidden": "true" }),
+        ]),
+        sent,
+      ]);
+    }
+    function doorStep1(D) {
+      var placed = st.door.blanks.filter(Boolean);
+      var btns = D.words.filter(function (w) { return placed.indexOf(w) < 0; }).map(function (w) {
+        return h("button", "es-word", { type: "button", on: { click: function () { doorWord(w); } } }, w);
+      });
+      var kids = [
+        h("div", "es-door-inst", null, [hlFrag(D.inst)]),
+        h("div", "es-wordrow", null, btns),
+      ];
+      if (st.door.blankWrong > 0) {
+        kids.push(h("div", "es-door-wrong", { text: D.wrongWord }));
+        if (st.door.blankWrong >= 2) kids.push(h("div", "es-door-help2", { text: D.help2Blank }));
+      }
+      return h("div", "es-door-step", null, kids);
+    }
+    function doorStep2(D) {
+      var q = D.lastQ, picked = st.door.last;
+      var choices = q.choices.map(function (txt, i) {
+        var cls = "es-choice";
+        if (picked === i) cls += i === q.answer ? " right" : " wrong";
+        if (shownAnswers && i === q.answer) cls += " ans";
+        return h("button", cls, { type: "button", on: { click: function () { doorLast(i); } } }, [
+          h("span", "es-choice-dot"),
+          picked === i ? h("span", "es-choice-mk", { text: i === q.answer ? "✓ " : "다시 " }) : null,
+          h("span", null, { text: txt }),
+          shownAnswers && i === q.answer ? h("span", "es-ans-tag", { text: "✓ 정답" }) : null,
+        ]);
+      });
+      var kids = [h("div", "es-q-prompt", { text: q.prompt }), h("div", "es-choices", null, choices)];
+      if (picked != null && picked !== q.answer) kids.push(h("div", "es-door-wrong", { text: q.wrong }));
+      return h("div", "es-door-step", null, kids);
+    }
+    function doorStep3(D) {
+      var p = D.pass;
+      var nameLine = student && student.name ? student.name : "";
+      var classLine = (student && (student.grade || student.klass || student.no))
+        ? p.classLine(student.grade || "", student.klass || "", student.no || "") : "";
+      var pass = h("div", "es-pass", null, [
+        h("div", "es-pass-head", { text: p.title }),
+        h("div", "es-pass-body", null, [
+          h("div", "es-pass-photo", null, [svg(personIcon())]),
+          h("div", "es-pass-info", null, [
+            h("div", "es-pass-name", { text: nameLine }),
+            classLine ? h("div", "es-pass-class", { text: classLine }) : null,
+            h("div", "es-pass-lab", { text: p.lab }),
+          ]),
+        ]),
+      ]);
+      var next = h("div", "es-nextbox", null, [
+        h("div", "es-nextbox-head", { text: D.next.title }),
+        h("div", "es-nextbox-text", { text: D.next.text }),
+      ]);
+      return h("div", "es-door-step es-door-end", null, [pass, next]);
+    }
+
+    // ---------- 도움말 창 ----------
+    function openHelp() { helpOpen = true; render(); var x = board.querySelector(".es-modal-close"); if (x) x.focus(); }
+    function closeHelp() { if (!helpOpen) return; helpOpen = false; render(); }
+    function helpContent() {
+      var v = st.view, inst = "", hints = [];
+      if (v === "lobby") inst = allPieces() ? C.lobby.inst.all : C.lobby.inst.notAll;
+      else if (v === "kiosk") {
+        inst = C.kiosk.inst;
+        if (st.kiosk.wrong.q1 > 0) hints.push(C.kiosk.q1.wrong);
+        if (st.kiosk.wrong.q1 >= 2) hints.push(C.kiosk.q1.help2);
+        if (st.kiosk.wrong.q2 > 0) hints.push(C.kiosk.q2.wrong);
+        if (st.kiosk.wrong.q2 >= 2) hints.push(C.kiosk.q2.help2);
+      } else if (v === "fans") {
+        inst = C.fans.inst;
+        if (st.fans.tries > 0) hints.push(C.fans.cover.wrong);
+        if (st.fans.tries >= 2) hints.push(C.fans.cover.help2);
+      } else if (v === "car") {
+        inst = C.car.inst;
+        if (!carArrived() && st.car.wrongAt[st.car.step] > 0) hints.push(C.car.wrong);
+      } else if (v === "door") {
+        var ds = doorStep();
+        inst = ds === 3 ? C.door.helpInst.open : ds === 2 ? C.door.helpInst.last : C.door.helpInst.blank;
+        if (st.door.blankWrong > 0) hints.push(C.door.wrongWord);
+        if (st.door.blankWrong >= 2) hints.push(C.door.help2Blank);
+        if (st.door.lastWrong > 0) hints.push(C.door.lastQ.wrong);
+      }
+      return { inst: inst, hints: hints };
+    }
+    function helpModal() {
+      var hc = helpContent();
+      var panel = h("div", "es-modal-panel", { role: "dialog", "aria-modal": "true" }, [
+        h("div", "es-modal-head", null, [
+          h("span", "es-modal-title", { text: C.header.help }),
+          h("button", "es-modal-close", { type: "button", "aria-label": C.header.close, on: { click: closeHelp } }, [svg(closeIcon())]),
+        ]),
+        h("div", "es-modal-sect", null, [
+          h("div", "es-modal-label", { text: C.header.helpInst }),
+          h("div", "es-modal-inst", null, [hlFrag(hc.inst)]),
+        ]),
+      ]);
+      if (hc.hints.length) {
+        panel.append(h("div", "es-modal-sect", null, [
+          h("div", "es-modal-label", { text: C.header.help }),
+          h("ul", "es-modal-hints", null, hc.hints.map(function (t) { return h("li", null, { text: t }); })),
+        ]));
+      }
+      var overlay = h("div", "es-modal", { on: { click: function (e) { if (e.target === overlay) closeHelp(); } } }, [panel]);
+      return overlay;
+    }
+
+    // ---------- 전체화면 ----------
+    function isFull() { return !!document.fullscreenElement; }
+    function toggleFull() {
+      try {
+        if (isFull()) { if (document.exitFullscreen) document.exitFullscreen(); }
+        else if (stage.requestFullscreen) stage.requestFullscreen();
+      } catch (e) { /* 전체화면 불가 환경 무시 */ }
+    }
+
     // ---------- 전시물 본문 선택 ----------
     function viewBody() {
       if (st.view === "kiosk") return kioskBody();
       if (st.view === "fans") return fansBody();
       if (st.view === "car") return carBody();
+      if (st.view === "door") return doorBody();
       return stubBody();
     }
 
@@ -687,6 +919,7 @@
         if (key && C[key]) board.append(instBar(C[key].inst));
         board.append(viewBody());
       }
+      if (helpOpen) board.append(helpModal());
       fit();
     }
 
@@ -694,10 +927,14 @@
     render();
     emit();
 
-    // 크기 맞춤
+    // 크기 맞춤 · 키보드 · 전체화면
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
     if (ro) ro.observe(stage);
     window.addEventListener("resize", fit);
+    function onKey(e) { if (e.key === "Escape" && helpOpen) closeHelp(); }
+    function onFull() { render(); fit(); }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFull);
 
     return {
       setAnswers: function (on) { shownAnswers = !!on; render(); },
@@ -712,6 +949,9 @@
       destroy: function () {
         if (ro) ro.disconnect();
         window.removeEventListener("resize", fit);
+        document.removeEventListener("keydown", onKey);
+        document.removeEventListener("fullscreenchange", onFull);
+        if (praiseTimer) clearTimeout(praiseTimer);
         root.innerHTML = "";
         root.classList.remove("es-root", "es-answers");
       },
