@@ -1,4 +1,5 @@
 {
+  "note": "ws-ai-escape 원본('AI 연구소 출입문을 열어라') 시작 질문 + 관문 3개. 탈출 게임 판 하나로 교체하며 보관. 종이용 원본 data/sheets/Ⅳ-1-01_ws-ai-escape.json 은 삭제함.",
   "id": "ws-ai-escape",
   "unit": "Ⅳ-1-01",
   "title": "AI 연구소 출입문을 열어라",

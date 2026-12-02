@@ -248,6 +248,18 @@
     const frame = h('iframe', { src: b.src, title: b.title || '활동', loading: 'lazy', scrolling: 'no' });
     frame.style.cssText = INLINE + 'height:560px;';
     let curH = 560, saved = false, fs = false;
+    // 탈출 게임(escape)만: 머리 줄 학년·반·번호·이름을 판에 전달(일일 연구원증)
+    const isEscape = (b.src || '').indexOf('/activities/escape/') >= 0;
+    function sendStudent() {
+      if (!isEscape || !frame.contentWindow) return;
+      try {
+        const nm = document.querySelector('.ws-head .name');
+        const val = f => { const el = nm && nm.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : ''; };
+        frame.contentWindow.postMessage({ type: 'escape:student', grade: val('grade'), klass: val('cls'), no: val('no'), name: val('name') }, '*');
+      } catch (e) { /* 전송 불가 무시 */ }
+    }
+    function onInput(e) { if (isEscape && e.target && e.target.closest && e.target.closest('.ws-head .name')) sendStudent(); }
+    if (isEscape) document.addEventListener('input', onInput);
     function onMsg(e) {
       if (e.source !== frame.contentWindow) return;
       const d = e.data || {};
@@ -256,6 +268,16 @@
         if (d.type === 'height') { curH = Math.ceil(d.height) || curH; if (!fs) frame.style.height = curH + 'px'; }
         else if (d.type === 'state' || d.type === 'solved' || d.type === 'ready') {
           const done = d.type === 'solved' ? true : (d.allDone != null ? d.allDone : !!(d.state && d.state.allDone));
+          if (done !== saved) { saved = done; ctx && ctx.changed && ctx.changed(); }
+        }
+        return;
+      }
+      // 탈출 게임(escape-engine): 높이·완료, 준비되면 학생 정보 전달
+      if (d.source === 'escape-engine') {
+        if (d.type === 'height') { curH = Math.ceil(d.height) || curH; if (!fs) frame.style.height = curH + 'px'; }
+        else if (d.type === 'escape:ready' || d.type === 'escape:state' || d.type === 'escape:solved') {
+          if (d.type === 'escape:ready') sendStudent();
+          const done = d.type === 'escape:solved' ? true : !!d.done;
           if (done !== saved) { saved = done; ctx && ctx.changed && ctx.changed(); }
         }
         return;

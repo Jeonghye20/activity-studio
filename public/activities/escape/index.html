@@ -34,10 +34,7 @@
     // 처음 열 때만 정답 보기 (?answers=1). 그 뒤 토글은 메시지로만.
     var startAnswers = params.get("answers") === "1";
 
-    // 개발 확인용 ?pieces=N (5단계에서 지움)
-    var devPieces = parseInt(params.get("pieces"), 10) || 0;
-
-    // 학생 정보 (일일 연구원증) — 주소로 받으면 씀
+    // 학생 정보 (일일 연구원증) — 주소로 받으면 씀. 끼운 화면에서는 escape:student 메시지로도 받음
     var student = null;
     if (params.get("name") || params.get("grade") || params.get("klass") || params.get("no")) {
       student = {
@@ -52,7 +49,6 @@
       content: content,
       set: setName,
       answers: startAnswers,
-      devPieces: devPieces,
       student: student,
       code: params.get("code") || "local",
       embedded: embedded,
@@ -61,6 +57,7 @@
       onChange: function (state) {
         toParent({ source: "escape-engine", type: "escape:state",
           pieces: state.pieces, done: state.done, tries: state.tries, answers: state.answers });
+        reportHeight();
       },
       onSolved: function () {
         toParent({ source: "escape-engine", type: "escape:solved" });
@@ -70,14 +67,26 @@
     // 바깥 → 모듈
     window.addEventListener("message", function (e) {
       var d = e.data || {};
-      if (d.type === "escape:answers") inst.setAnswers(!!d.on);
+      // 정답 보기 토글: escape:answers, 교사 머리 카드가 보내는 공통 repair:answers 둘 다 받음
+      if (d.type === "escape:answers" || d.type === "repair:answers") inst.setAnswers(!!d.on);
+      else if (d.type === "escape:student") inst.setStudent(d);
       else if (d.type === "escape:reset") inst.reset();
       else if (d.type === "escape:get" && e.source) {
         e.source.postMessage({ source: "escape-engine", type: "escape:state", state: inst.getState() }, "*");
       }
     });
 
+    // 끼운 자리 높이 맞춤 (판이 세로로 잘리지 않게)
+    function reportHeight() {
+      if (!embedded) return;
+      var el = document.querySelector(".es-page");
+      if (el) toParent({ source: "escape-engine", type: "height", height: Math.ceil(el.getBoundingClientRect().height) });
+    }
+    if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.querySelector(".es-page"));
+    window.addEventListener("load", reportHeight);
+
     toParent({ source: "escape-engine", type: "escape:ready", state: inst.getState() });
+    reportHeight();
   </script>
 </body>
 </html>

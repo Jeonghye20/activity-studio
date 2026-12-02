@@ -63,6 +63,9 @@
   function personIcon() {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="#5d6880" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
   }
+  function eyeIcon() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#5c4700" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+  }
 
   function mount(root, opts) {
     opts = opts || {};
@@ -109,13 +112,6 @@
         if (saved && saved.pieces) st = Object.assign(freshState(), saved);
       } catch (e) { /* 저장값이 깨졌으면 처음부터 */ }
     }
-    // 개발 확인용 ?pieces=N (5단계에서 지움): 앞에서부터 N개 조각을 채운 채 연다
-    if (opts.devPieces > 0) {
-      (C.pieceOrder || ["kiosk", "fans", "car"]).slice(0, opts.devPieces).forEach(function (key) {
-        st.pieces[key] = true;
-      });
-    }
-
     function pieceCount() {
       return (C.pieceOrder || ["kiosk", "fans", "car"]).reduce(function (n, k) { return n + (st.pieces[k] ? 1 : 0); }, 0);
     }
@@ -139,7 +135,7 @@
 
     // ---- 화면 이동 ----
     function go(view) {
-      if (view === "door" && !allPieces()) { shakeDoorNote(); return; }
+      if (view === "door" && !allPieces() && !shownAnswers) { shakeDoorNote(); return; }
       helpOpen = false;
       if (view === "door") doorSurprise = false;
       if (view === "lobby" && justFound) {
@@ -254,7 +250,7 @@
       var name = C.viewName[t.key];
       var found = !!st.pieces[t.key];
       var isDoor = t.key === "door";
-      var locked = isDoor && !allPieces();
+      var locked = isDoor && !allPieces() && !shownAnswers;
 
       var cls = "es-tag";
       if (found) cls += " found";
@@ -498,6 +494,7 @@
         if (row === 0) shelf.append(h("div", "es-shelf-bar"));
       }
       body.append(shelf);
+      if (shownAnswers) body.append(h("div", "es-teacher-memo", null, [svg(eyeIcon()), h("span", null, { text: F.teacherMemo })]));
       body.append(fansBottom(F));
       return body;
     }
@@ -520,6 +517,7 @@
         h("div", "es-fan-tagrow", null, [
           prop,
           h("span", "es-fan-tag", { style: "background:" + u.color, text: u.label }),
+          shownAnswers && u.ai ? h("span", "es-fan-anstag", { text: C.answers.tag }) : null,
         ]),
         h("div", "es-fan-card", { text: u.card }),
         h("button", "es-switch" + (on ? " on" : ""), {
@@ -674,6 +672,7 @@
         var cls = "es-slot5";
         var inner;
         if (i < st.car.step) { cls += " done"; inner = [h("span", "es-slot5-ck", { text: "✓ " }), sc.answer]; }
+        else if (shownAnswers) { cls += (i === st.car.step && !carArrived()) ? " here" : " empty"; inner = [h("span", "es-slot5-ans", { text: sc.answer })]; }
         else if (i === st.car.step && !carArrived()) { cls += " here"; inner = [CA.slotHere]; }
         else { cls += " empty"; inner = []; }
         return h("div", cls, null, inner);
@@ -770,7 +769,7 @@
         if (seg.t != null) { sent.append(document.createTextNode(seg.t)); return; }
         var val = st.door.blanks[seg.blank];
         if (val != null) sent.append(h("span", "es-blank filled", { text: val }));
-        else if (shownAnswers) sent.append(h("span", "es-blank ans", { text: D.blankAccept[seg.blank][0] }));
+        else if (shownAnswers) sent.append(h("span", "es-blank ans", { text: D.blankAccept[seg.blank][seg.blank === 1 ? 1 : 0] }));
         else sent.append(h("span", "es-blank"));
       });
       return h("div", "es-door-card", null, [
@@ -910,6 +909,7 @@
     function render() {
       root.classList.toggle("es-answers", shownAnswers);
       board.innerHTML = "";
+      if (shownAnswers) board.append(h("div", "es-ans-banner", null, [svg(eyeIcon()), h("span", null, { text: C.answers.banner })]));
       board.append(headerEl());
       if (st.view === "lobby") {
         board.append(lobbyBody());
@@ -938,6 +938,7 @@
 
     return {
       setAnswers: function (on) { shownAnswers = !!on; render(); },
+      setStudent: function (s) { student = s || null; render(); },
       reset: function () {
         st = freshState(); solvedSent = false;
         try { localStorage.removeItem(storeKey); } catch (e) {}
