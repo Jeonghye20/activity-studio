@@ -125,13 +125,13 @@ export default function PreviewClient({ sheet, units }: Props) {
   const hasGameSrc = sheet.sections.some(s =>
     (s.blocks as Record<string, unknown>[]).some(b => b.kind === 'bitvault' && b.src)
   );
-  const isGame = GAME_TYPES.includes(sheet.type) || hasGameSrc;
-  const visibleSections = sheet.sections.filter(s => s.role !== 'wrap' || sheet.wrapOn !== false);
-
-  // 끼운 활동(의견 저울·뉴스룸·수리 센터)은 판 안에서 정답 보기를 따로 그리므로 띠를 넣지 않는다
+  // 끼운 활동(의견 저울·뉴스룸·수리 센터·탈출 게임)은 판 안에서 정답 보기를 따로 그리므로 띠를 넣지 않는다
   const isEmbedActivity = sheet.sections.some(s =>
     (s.blocks as Record<string, unknown>[]).some(b => b.kind === 'embed')
   );
+  // 게임형이라도 embed 판(새 탈출 게임)은 일반 경로(ws.js)로 그려 정답 보기를 재로딩 없이 토글한다
+  const isGame = (GAME_TYPES.includes(sheet.type) || hasGameSrc) && !isEmbedActivity;
+  const visibleSections = sheet.sections.filter(s => s.role !== 'wrap' || sheet.wrapOn !== false);
 
   return (
     <div className="p-main">
