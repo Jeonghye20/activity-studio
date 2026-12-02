@@ -52,8 +52,8 @@
       student: student,
       code: params.get("code") || "local",
       embedded: embedded,
-      // 교사 활동지 화면은 저장하지 않고 늘 처음부터(?persist=0)
-      persist: params.get("persist") !== "0",
+      // 끼운 화면(교사 활동지·학생 미리보기)은 저장하지 않고 늘 처음부터. 단독 주소는 저장
+      persist: embedded ? false : (params.get("persist") !== "0"),
       onChange: function (state) {
         toParent({ source: "escape-engine", type: "escape:state",
           pieces: state.pieces, done: state.done, tries: state.tries, answers: state.answers });

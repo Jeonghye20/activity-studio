@@ -15,6 +15,20 @@
   color: var(--ink);
 }
 
+/* 좁게 끼웠을 때 안내 띠 (판 위, 원래 크기) */
+.es-narrow {
+  box-sizing: border-box; width: 100%; max-width: 1040px; margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px;
+  background: #ede7fb; border: 2px solid #c4b3f5; border-radius: 12px;
+}
+.es-narrow-txt { font-size: 14.5px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.es-narrow-btn {
+  flex: none; height: 40px; padding: 0 16px;
+  background: var(--purple); color: #fff; border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 800; cursor: pointer;
+}
+
 /* 판을 가운데에 두고, 좁으면 비율대로 줄임(transform:scale) */
 .es-stage {
   display: flex;
@@ -385,13 +399,16 @@
 .es-fan-anstag { font-size: 12.5px; font-weight: 800; color: var(--green); white-space: nowrap; }
 .es-teacher-memo {
   flex: none;
-  display: flex; align-items: flex-start; gap: 8px;
-  margin: 0 14px; padding: 8px 12px;
-  background: #fffbea; border: 2px solid #ffe066; border-radius: 10px;
-  font-size: 12.5px; line-height: 1.4; color: #5c4700; font-weight: 600; word-break: keep-all;
+  display: flex; align-items: center; gap: 10px;
+  margin: 7px 14px; padding: 9px 12px;
+  background: #fffbea; border: 2px solid #f0d98a; border-radius: 10px;
 }
-.es-teacher-memo .es-ic { flex: none; margin-top: 1px; }
-.es-teacher-memo .es-ic svg { width: 16px; height: 16px; }
+.es-memo-badge {
+  flex: none; align-self: flex-start;
+  background: #2b3a55; color: #fff; font-size: 12px; font-weight: 800;
+  padding: 3px 9px; border-radius: 7px; white-space: nowrap;
+}
+.es-memo-text { font-size: 14px; line-height: 1.45; color: #5c4700; font-weight: 600; word-break: keep-all; }
 .es-fan-card {
   width: 100%; box-sizing: border-box;
   background: #fff; border: 1.5px solid #e4e7ee; border-radius: 9px;

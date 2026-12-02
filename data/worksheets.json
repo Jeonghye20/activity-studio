@@ -404,7 +404,7 @@
     ],
     "situations": [],
     "wrapOn": false,
-    "heroImg": "/activities/repair/assets/repair-scene.png",
+    "heroImg": "/activities/repair/assets/repair-scene-wide.jpg",
     "sections": [
       {
         "role": "main",
@@ -4074,7 +4074,7 @@
       "quiz"
     ],
     "wrapOn": false,
-    "heroImg": "/activities/escape/assets/hero-ai-lab.jpg",
+    "heroImg": "/activities/escape/assets/hero-ai-lab-wide.jpg",
     "sections": [
       {
         "role": "main",
@@ -4950,7 +4950,7 @@
         ]
       }
     ],
-    "heroImg": "/activities/opinion/img/situation.png"
+    "heroImg": "/activities/opinion/img/situation-wide.jpg"
   },
   {
     "id": "ws-digital-society",
@@ -4991,7 +4991,7 @@
         ]
       }
     ],
-    "heroImg": "/activities/opinion/img/situation-kiosk.jpg",
+    "heroImg": "/activities/opinion/img/situation-kiosk-wide.jpg",
     "heroAlt": "햄버거 가게 키오스크 앞에서 망설이는 손님과 뒤에 줄 선 세 사람"
   },
   {
@@ -5233,7 +5233,7 @@
         ]
       }
     ],
-    "heroImg": "/activities/opinion/img/situation-cyber.jpg",
+    "heroImg": "/activities/opinion/img/situation-cyber-wide.jpg",
     "heroAlt": "교실에서 휴대폰을 보며 난처해하는 학생과 옆에서 걱정하는 친구"
   },
   {
@@ -5256,7 +5256,7 @@
     "situations": [
       "wrap"
     ],
-    "heroImg": "/activities/newsroom/assets/hero-newsroom.webp",
+    "heroImg": "/activities/newsroom/assets/hero-newsroom-wide.jpg",
     "heroFit": "cover",
     "cardImg": "/activities/cards/newsroom.jpg",
     "wrapOn": false,

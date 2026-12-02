@@ -74,6 +74,7 @@
     var onChange = typeof opts.onChange === "function" ? opts.onChange : function () {};
     var onSolved = typeof opts.onSolved === "function" ? opts.onSolved : function () {};
     var persist = opts.persist !== false;                 // 교사 활동지 화면이면 false
+    var embedded = !!opts.embedded;                        // 활동지에 끼워진 경우
     var setName = opts.set || C.set || "ailab";
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var student = opts.student || null;
@@ -155,25 +156,35 @@
     // ---- 판 틀 ----
     root.classList.add("es-root");
     root.innerHTML = "";
+    // 좁게 끼웠을 때 안내 띠 (판 위, 원래 크기 — 줄어든 판과 함께 작아지지 않음)
+    var narrow = h("div", "es-narrow", { style: "display:none" }, [
+      h("span", "es-narrow-txt", { text: (C.header && C.header.narrowNotice) || "" }),
+      h("button", "es-narrow-btn", { type: "button", on: { click: toggleFull } }, (C.header && C.header.narrowBtn) || ""),
+    ]);
     var stage = h("div", "es-stage");
     var board = h("div", "es-board");
     stage.append(board);
+    root.append(narrow);
     root.append(stage);
 
     // 끼운 자리가 1040px 보다 좁으면 판 전체를 비율대로 줄임. 전체화면이면 화면에 맞게 키움
+    // 정답 보기로 늘어난 판 높이(board.offsetHeight)를 그대로 반영한다
     function fit() {
+      var bh = board.offsetHeight || 720;
       if (document.fullscreenElement) {
+        narrow.style.display = "none";
         var availW = stage.clientWidth || window.innerWidth;
         var availH = stage.clientHeight || window.innerHeight;
-        var fs = Math.min(availW / 1040, availH / 720);
-        board.style.transform = "scale(" + fs + ")";
+        var fsc = Math.min(availW / 1040, availH / bh);
+        board.style.transform = "scale(" + fsc + ")";
         stage.style.height = "";
         return;
       }
       var avail = stage.clientWidth || root.clientWidth || 1040;
+      narrow.style.display = (embedded && avail < 880) ? "flex" : "none";
       var scale = avail < 1040 ? avail / 1040 : 1;
       board.style.transform = scale < 1 ? "scale(" + scale + ")" : "";
-      stage.style.height = Math.round(720 * scale) + "px";
+      stage.style.height = Math.round(bh * scale) + "px";
     }
 
     // ================= 공통 머리 줄 =================
@@ -494,7 +505,10 @@
         if (row === 0) shelf.append(h("div", "es-shelf-bar"));
       }
       body.append(shelf);
-      if (shownAnswers) body.append(h("div", "es-teacher-memo", null, [svg(eyeIcon()), h("span", null, { text: F.teacherMemo })]));
+      if (shownAnswers) body.append(h("div", "es-teacher-memo", null, [
+        h("span", "es-memo-badge", { text: F.memoBadge }),
+        h("span", "es-memo-text", { text: F.teacherMemo }),
+      ]));
       body.append(fansBottom(F));
       return body;
     }
@@ -909,6 +923,7 @@
     function render() {
       root.classList.toggle("es-answers", shownAnswers);
       board.innerHTML = "";
+      board.style.height = "720px";
       if (shownAnswers) board.append(h("div", "es-ans-banner", null, [svg(eyeIcon()), h("span", null, { text: C.answers.banner })]));
       board.append(headerEl());
       if (st.view === "lobby") {
@@ -920,6 +935,12 @@
         board.append(viewBody());
       }
       if (helpOpen) board.append(helpModal());
+      // 정답 보기: 노란 띠·교사용 메모만큼 판 높이를 늘린다(원래 720 배치는 그대로)
+      var extra = 0;
+      var bnr = board.querySelector(".es-ans-banner"); if (bnr) extra += bnr.offsetHeight;
+      var memo = board.querySelector(".es-teacher-memo");
+      if (memo) { var mcs = getComputedStyle(memo); extra += memo.offsetHeight + parseFloat(mcs.marginTop) + parseFloat(mcs.marginBottom); }
+      board.style.height = (720 + extra) + "px";
       fit();
     }
 

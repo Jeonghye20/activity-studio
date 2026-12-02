@@ -742,6 +742,9 @@
       keys.forEach(k => { const prev = gates[k - 1]; gates[k].el.classList.toggle('locked', !!prev && !prev.passed && !opt.answers && !opt.edit); });
       if (!gateBar) return;
       gateBar.innerHTML = '';
+      // 관문이 없는 탈출 게임(끼운 판)에는 '금고' 딱지를 보이지 않는다
+      if (!keys.length) { gateBar.style.display = 'none'; return; }
+      gateBar.style.display = '';
       keys.forEach((k, i) => {
         const g = gates[k];
         if (i) gateBar.append(h('span', { class: 'gate-arrow' }, '›'));
