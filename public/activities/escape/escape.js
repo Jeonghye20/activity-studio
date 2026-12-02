@@ -187,6 +187,56 @@
       stage.style.height = Math.round(bh * scale) + "px";
     }
 
+    // ---- 지킴이 말풍선: 한 글자씩 쓰기 (40ms, 말이 바뀔 때만) ----
+    var bubble = { span: null, target: "", shown: 0, timer: null, done: {} };
+    function bubbleStop() { if (bubble.timer) { clearInterval(bubble.timer); bubble.timer = null; } }
+    function bubbleReveal() {
+      if (!bubble.target) return;
+      bubbleStop();
+      bubble.shown = bubble.target.length;
+      if (bubble.span) bubble.span.textContent = bubble.target;
+      bubble.done[bubble.target] = true;
+    }
+    function bubbleAttach(span, full) {
+      bubble.span = span;
+      if (reduced || bubble.done[full]) {              // 움직임 끔 · 이미 다 쓴 말 → 한 번에
+        bubbleStop();
+        bubble.target = full; bubble.shown = full.length; bubble.done[full] = true;
+        span.textContent = full;
+        return;
+      }
+      if (bubble.target === full && bubble.timer) {    // 같은 말을 이어 쓰는 중
+        span.textContent = full.slice(0, bubble.shown);
+        return;
+      }
+      bubbleStop();                                     // 새 말: 처음부터 한 글자씩
+      bubble.target = full; bubble.shown = 0;
+      span.textContent = "";
+      bubble.timer = setInterval(function () {
+        bubble.shown++;
+        if (bubble.span) bubble.span.textContent = bubble.target.slice(0, bubble.shown);
+        if (bubble.shown >= bubble.target.length) { bubbleStop(); bubble.done[bubble.target] = true; }
+      }, 40);
+    }
+    // 말풍선 DOM: 전체 글자(숨김)로 크기를 잡아 두고, 그 위에 쓰는 글자를 얹는다
+    function makeBubble(cls, full, attrs) {
+      var anim = h("span", "es-bubble-anim", { "aria-hidden": "true" });
+      var inner = h("div", "es-bubble-txt", null, [
+        h("span", "es-bubble-full", { "aria-hidden": "true", text: full }),
+        anim,
+      ]);
+      var a = Object.assign({
+        role: "button", tabindex: "0", "aria-label": full,
+        on: {
+          click: bubbleReveal,
+          keydown: function (e) { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); bubbleReveal(); } },
+        },
+      }, attrs || {});
+      var el = h("div", cls, a, [inner]);
+      bubbleAttach(anim, full);
+      return el;
+    }
+
     // ================= 공통 머리 줄 =================
     function headerEl() {
       var onLobby = st.view === "lobby";
@@ -243,9 +293,7 @@
       // 말풍선
       var cnt = pieceCount();
       var say = cnt >= 3 ? L.keeperSay.all : cnt >= 1 ? L.keeperSay.some : L.keeperSay.none;
-      body.append(h("div", "es-bubble", { style: pos(lay.bubble) + ";width:" + lay.bubble.w + "px" }, [
-        h("div", "es-bubble-txt", { text: say }),
-      ]));
+      body.append(makeBubble("es-bubble", say, { style: pos(lay.bubble) + ";width:" + lay.bubble.w + "px" }));
 
       // 이름표 4개
       L.tags.forEach(function (t) {
@@ -505,10 +553,6 @@
         if (row === 0) shelf.append(h("div", "es-shelf-bar"));
       }
       body.append(shelf);
-      if (shownAnswers) body.append(h("div", "es-teacher-memo", null, [
-        h("span", "es-memo-badge", { text: F.memoBadge }),
-        h("span", "es-memo-text", { text: F.teacherMemo }),
-      ]));
       body.append(fansBottom(F));
       return body;
     }
@@ -768,7 +812,7 @@
       var step = doorStep();
       var sayKey = step === 3 ? "open" : step === 2 ? "last" : "blank";
       var right = h("div", "es-door-right", null, [
-        h("div", "es-door-bubble", null, [h("div", null, { text: D.keeperSay[sayKey] })]),
+        makeBubble("es-door-bubble", D.keeperSay[sayKey]),
         doorCard(D),
       ]);
       if (step === 1) right.append(doorStep1(D));
@@ -935,11 +979,9 @@
         board.append(viewBody());
       }
       if (helpOpen) board.append(helpModal());
-      // 정답 보기: 노란 띠·교사용 메모만큼 판 높이를 늘린다(원래 720 배치는 그대로)
+      // 정답 보기: 노란 띠만큼 판 높이를 늘린다(원래 720 배치는 그대로)
       var extra = 0;
       var bnr = board.querySelector(".es-ans-banner"); if (bnr) extra += bnr.offsetHeight;
-      var memo = board.querySelector(".es-teacher-memo");
-      if (memo) { var mcs = getComputedStyle(memo); extra += memo.offsetHeight + parseFloat(mcs.marginTop) + parseFloat(mcs.marginBottom); }
       board.style.height = (720 + extra) + "px";
       fit();
     }
@@ -974,6 +1016,7 @@
         document.removeEventListener("keydown", onKey);
         document.removeEventListener("fullscreenchange", onFull);
         if (praiseTimer) clearTimeout(praiseTimer);
+        bubbleStop();
         root.innerHTML = "";
         root.classList.remove("es-root", "es-answers");
       },
