@@ -784,6 +784,11 @@
       var carX = sqCurX(id);
       scene.append(h("img", "es-sc-car", { src: C.assetBase + (S.mover || "car-orange.png"), alt: ALT.mover,
         style: "left:" + carX + "px;top:" + S.car.top + "px;width:" + S.car.w + "px;height:" + S.car.h + "px" }));
+      // 움직이는 그림 머리 위 이름표 (S.moverTag 가 있을 때만, 그림과 함께 움직임)
+      if (S.moverTag) {
+        scene.append(h("div", "es-sc-movertag", { "aria-hidden": "true", text: S.moverTag,
+          style: "left:" + (carX + S.car.w / 2) + "px;top:" + (S.car.top - 36) + "px" }));
+      }
       if (sqArrived(id)) {
         var po = S.pieceOffset || { x: 104, y: -30 };
         scene.append(pieceImg("es-sc-piece", "left:" + (carX + po.x) + "px;top:" + (S.car.top + po.y) + "px"));

@@ -653,6 +653,19 @@
 /* sequence: 구역 흰 막 · 지금 구역 노란 점선 */
 .es-sc-dim { position: absolute; top: 0; bottom: 0; background: #fff; transition: opacity .4s; pointer-events: none; z-index: 1; }
 .es-sc-ring { position: absolute; box-sizing: border-box; border: 5px dashed #ffd43b; border-radius: 16px; pointer-events: none; z-index: 2; }
+.es-sc-movertag {
+  position: absolute; z-index: 6; transform: translateX(-50%);
+  height: 26px; padding: 0 12px; display: flex; align-items: center;
+  background: #ffd43b; border: 2.5px solid var(--ink); border-radius: 13px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap;
+  transition: left .9s ease; pointer-events: none;
+}
+.es-sc-movertag::after {
+  content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -6px;
+  border: 6px solid transparent; border-top: 7px solid var(--ink);
+}
+@media (prefers-reduced-motion: reduce) { .es-sc-movertag { transition: none; } }
 .es-sc-shop { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; font-family: "Do Hyeon", sans-serif; font-size: 24px; }
 @media (prefers-reduced-motion: reduce) { .es-sc-dim { transition: none; } }
 
@@ -684,7 +697,6 @@
 /* 시간 여행 식당 */
 .es-set-jobfair .es-road-win { width: 998px; border-radius: 14px; background: #a5e5fb; }
 .es-set-jobfair .es-sc-piece { width: 62px; animation: es-pop .4s; }
-.es-set-jobfair .es-sc-car { width: 88px; }
 .es-set-jobfair .es-car { padding-bottom: 0; }
 .es-set-jobfair .es-dash { margin: 0 -16px; border-radius: 0; border-top: 3px solid var(--ink); padding: 14px 24px; }
 .es-set-jobfair .es-slot5 { height: 52px; font-size: 16px; font-weight: 900; }

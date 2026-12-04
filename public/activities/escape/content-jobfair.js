@@ -77,23 +77,24 @@ window.ESCAPE_CONTENTS.jobfair = {
     slotHere: "여기에 붙이기",
     labelOrder: ["지능화", "인간의 노동", "자동화"],
     scenes: [
-      { carX: 150, text: "사람이 직접 주문을 받고 음식을 나릅니다.", answer: "인간의 노동", hl: "사람이 직접" },
-      { carX: 470, text: "무인 단말기를 이용해 주문합니다.", answer: "자동화", hl: "무인 단말기" },
-      { carX: 790, text: "로봇이 주문을 받고 음식을 나릅니다.", answer: "지능화", hl: "로봇이 주문을 받고" },
+      { carX: 139, text: "사람이 직접 주문을 받고 음식을 나릅니다.", answer: "인간의 노동", hl: "사람이 직접" },
+      { carX: 459, text: "무인 단말기를 이용해 주문합니다.", answer: "자동화", hl: "무인 단말기" },
+      { carX: 690, text: "로봇이 주문을 받고 음식을 나릅니다.", answer: "지능화", hl: "로봇이 주문을 받고" },
     ],
-    arriveX: 870,
+    arriveX: 880,
     arriveText: "손님이 식사를 마쳤습니다. 식탁 위에서 입장권 조각을 찾았습니다.",
     scene: {
       h: 355, winH: 361, viewBox: "0 0 992 355",
       overlays: [{ src: "bg-street.jpg", left: 0, top: 0, w: 992, h: 355 }],
       mover: "walker.png",
-      car: { top: 196, w: 88, h: 150 },
+      car: { top: 158, w: 110, h: 188 },             // 직원과 같은 키
+      moverTag: "손님",                                  // 머리 위 노란 이름표
       zoom: 1, camMin: 0, camLead: 0,                     // 화면이 움직이지 않음
       lines: "",
       // 식당 세 곳의 구역 (rx · rw = 노란 점선 테두리 자리)
       zones: [{ x: 0, w: 362, rx: 4, rw: 358 }, { x: 362, w: 313 }, { x: 675, w: 317, rw: 313 }],
       ring: { top: 30, h: 316 },
-      pieceOffset: { x: -90, y: -46 },                     // 조각 자리 left 780 · top 150
+      pieceOffset: { x: -100, y: -8 },                     // 조각 자리 left 780 · top 150
       labels: [
         { cls: "es-sc-shop", text: "옛날 식당", style: "left:85px;top:53px;width:206px;height:41px;color:#6b3f17" },
         { cls: "es-sc-shop", text: "요즘 식당", style: "left:413px;top:52px;width:206px;height:41px;color:#1864ab" },
