@@ -1,12 +1,17 @@
 /* =========================================================
-   탈출 게임 공통 모듈 — AI 연구소 출입문을 열어라
+   탈출 게임 공통 모듈 (AI 연구소 · 미래 직업 박람회 등 세트를 더해 씀)
    EscapeRoom.mount(root, { content, answers, student, code, set, persist,
-                            embedded, devPieces, onChange, onSolved })
-     → { setAnswers(on), reset(), getState(), destroy() }
-   - 글은 content(= content.js)에서만 읽는다. escape.js 에 화면 문구를 박지 않는다.
+                            embedded, onChange, onSolved })
+     → { setAnswers(on), setStudent(s), reset(), getState(), destroy() }
+   - 글 · 그림 · 배치는 content(세트)에서만 읽는다. 화면 문구를 박지 않는다.
+   - 전시물: content.pieceOrder 의 이름마다 content[이름] 이 전시물 하나.
+     전시물의 kind 로 종류를 고른다.
+       compare  두 장치에 같은 입력을 넣어 비교 → 질문 두 개
+       pick     카드 여러 장 중 맞는 것만 켜기 → 한 번에 판정
+       sequence 장면마다 이름표 끼우기 → 움직이는 그림이 다음 장면으로
+     kind 가 없으면 예전 이름(kiosk=compare, fans=pick, car=sequence)을 따른다.
    - 상태는 한 덩어리(st)로 관리하고 localStorage 에 저장한다(명세 5).
-   - 이번 단계(1): 판 틀 · 머리 줄 · 조각 칸 · 로비 · 화면 이동 · 상태 저장.
-     전시물/출입문은 빈 틀(머리 줄 + 빈 본문)만. 전체화면 · 도움말 버튼은 모양만.
+     전시물 상태는 st[전시물 이름] — AI 연구소의 예전 저장값과 같은 모양.
    ========================================================= */
 (function () {
   "use strict";
@@ -87,16 +92,31 @@
     }
     var storeKey = "escape:" + setName + ":" + (opts.code || "local") + ":" + studentId();
 
+    // ---- 전시물 목록 · 종류 ----
+    var EX = C.pieceOrder || ["kiosk", "fans", "car"];
+    var LEGACY_KIND = { kiosk: "compare", fans: "pick", car: "sequence" };
+    function kindOf(id) { return (C[id] && C[id].kind) || LEGACY_KIND[id] || ""; }
+    function isExhibit(id) { return EX.indexOf(id) >= 0; }
+    function fill(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
+    function blankCount() { return (C.door.sentence || []).filter(function (s) { return s.blank != null; }).length; }
+    // 그림 · 대체 글 (세트에 없으면 AI 연구소 이름)
+    function asset(k, dflt) { return (C.assets && C.assets[k]) || dflt; }
+    var ALT = Object.assign({ piece: "출입 카드 조각", keeperLobby: "출입문 지킴이", keeperDoor: "지킴이", mover: "자율 주행 자동차" }, C.alt || {});
+
     // ---- 상태 (명세 5, 한 덩어리) ----
+    function freshExhibit(id) {
+      var E = C[id], k = kindOf(id);
+      if (k === "compare") return { card: 0, shown: false, searched: fill(E.cards.length, false), q1: null, q2: null, wrong: { q1: 0, q2: 0 } };
+      if (k === "pick") return { order: null, on: fill(E.units.length, false), tries: 0, solved: false, result: null };
+      if (k === "sequence") return { step: 0, wrongAt: fill(E.scenes.length, 0) };
+      return {};
+    }
     function freshState() {
-      return {
-        view: "lobby",
-        pieces: { kiosk: false, fans: false, car: false },
-        kiosk: { card: 0, shown: false, searched: [false, false], q1: null, q2: null, wrong: { q1: 0, q2: 0 } },
-        fans: { order: null, on: [false, false, false, false, false, false], tries: 0, solved: false, result: null },
-        car: { step: 0, wrongAt: [0, 0, 0, 0, 0] },
-        door: { blanks: [null, null, null], blankWrong: 0, last: null, lastWrong: 0, open: false },
-      };
+      var s = { view: "lobby", pieces: {} };
+      EX.forEach(function (id) { s.pieces[id] = false; });
+      EX.forEach(function (id) { s[id] = freshExhibit(id); });
+      s.door = { blanks: fill(blankCount(), null), blankWrong: 0, last: null, lastWrong: 0, open: false };
+      return s;
     }
     var st = freshState();
     var shownAnswers = !!opts.answers;
@@ -114,9 +134,9 @@
       } catch (e) { /* 저장값이 깨졌으면 처음부터 */ }
     }
     function pieceCount() {
-      return (C.pieceOrder || ["kiosk", "fans", "car"]).reduce(function (n, k) { return n + (st.pieces[k] ? 1 : 0); }, 0);
+      return EX.reduce(function (n, k) { return n + (st.pieces[k] ? 1 : 0); }, 0);
     }
-    function allPieces() { return pieceCount() >= 3; }
+    function allPieces() { return pieceCount() >= EX.length; }
 
     function save() {
       if (!persist) return;
@@ -128,10 +148,25 @@
         view: st.view,
         pieces: pieceCount(),
         done: !!st.door.open,
-        tries: { kiosk: 0, fans: st.fans.tries, car: 0, door: st.door.blankWrong + st.door.lastWrong },
+        tries: triesAll(),
         answers: {},
       });
       if (st.door.open && !solvedSent) { solvedSent = true; onSolved(); }
+    }
+
+    // 수업 중 '도움 필요'용 틀린 횟수 (전시물별 + 출입문)
+    function triesOf(id) {
+      var s = st[id], k = kindOf(id);
+      if (k === "compare") return s.wrong.q1 + s.wrong.q2;
+      if (k === "pick") return s.tries;
+      if (k === "sequence") return s.wrongAt.reduce(function (a, b) { return a + b; }, 0);
+      return 0;
+    }
+    function triesAll() {
+      var t = {};
+      EX.forEach(function (id) { t[id] = triesOf(id); });
+      t.door = st.door.blankWrong + st.door.lastWrong;
+      return t;
     }
 
     // ---- 화면 이동 ----
@@ -155,6 +190,8 @@
 
     // ---- 판 틀 ----
     root.classList.add("es-root");
+    var setCls = "es-set-" + String(setName).replace(/[^a-z0-9-]/gi, "");
+    root.classList.add(setCls);              // 세트 전용 CSS 는 이 클래스 아래에만
     root.innerHTML = "";
     // 좁게 끼웠을 때 안내 띠 (판 위, 원래 크기 — 줄어든 판과 함께 작아지지 않음)
     var narrow = h("div", "es-narrow", { style: "display:none" }, [
@@ -255,7 +292,7 @@
         ]);
       }
       // 오른쪽: 출입 카드 조각 + 조각 칸 세 개 (+ 로비에서만 모은 조각 수) + 전체화면
-      var slots = (C.pieceOrder || ["kiosk", "fans", "car"]).map(function (key) {
+      var slots = EX.map(function (key) {
         return h("span", "es-slot" + (st.pieces[key] ? " filled" : ""), { "aria-hidden": "true" });
       });
       var rightKids = [
@@ -277,23 +314,24 @@
     // ================= 로비 =================
     function lobbyBody() {
       var L = C.lobby, lay = L.layout;
-      var body = h("div", "es-body es-lobby");
+      var body = h("div", "es-body es-lobby", lay.bodyH ? { style: "flex:none;height:" + lay.bodyH + "px" } : null);
 
       // 배경
       body.append(h("img", "es-bg", { src: A + lay.bg.src, alt: "",
         style: "width:" + lay.bg.w + "px;top:" + lay.bg.top + "px;left:0" }));
 
       // 간판 글자
-      body.append(h("div", "es-sign", { style: pos(lay.sign) + ";width:" + lay.sign.w + "px;height:" + lay.sign.h + "px", text: L.sign }));
+      body.append(h("div", "es-sign", { style: pos(lay.sign) + ";width:" + lay.sign.w + "px;height:" + lay.sign.h + "px" + (lay.sign.size ? ";font-size:" + lay.sign.size + "px" : ""), text: L.sign }));
 
-      // 지킴이 화면 (표정은 상태에 따라)
-      body.append(h("img", "es-keeper", { src: A + keeperFace(), alt: "출입문 지킴이",
-        style: pos(lay.keeper) + ";width:" + lay.keeper.w + "px;height:" + lay.keeper.h + "px" }));
+      // 지킴이 (표정은 상태에 따라). kind:"body" 면 서 있는 캐릭터 — 높이는 그림 비율대로
+      var kb = lay.keeper.kind === "body";
+      body.append(h("img", "es-keeper" + (kb ? " body" : ""), { src: A + keeperFace(), alt: keeperAlt(ALT.keeperLobby),
+        style: pos(lay.keeper) + ";width:" + lay.keeper.w + "px;height:" + (kb ? "auto" : lay.keeper.h + "px") }));
 
       // 말풍선
       var cnt = pieceCount();
       var say = cnt >= 3 ? L.keeperSay.all : cnt >= 1 ? L.keeperSay.some : L.keeperSay.none;
-      body.append(makeBubble("es-bubble", say, { style: pos(lay.bubble) + ";width:" + lay.bubble.w + "px" }));
+      body.append(makeBubble("es-bubble" + (lay.bubble.tail ? " tail-" + lay.bubble.tail : ""), say, { style: pos(lay.bubble) + ";width:" + lay.bubble.w + "px" }));
 
       // 이름표 4개
       L.tags.forEach(function (t) {
@@ -303,6 +341,16 @@
       return body;
     }
     function pos(o) { return "left:" + o.left + "px;top:" + o.top + "px"; }
+    // {left,top,w,h} → 인라인 자리 (없으면 null). h 가 없으면 그림 비율대로
+    function boxStyle(b) {
+      if (!b) return null;
+      var o = [];
+      if (b.left != null) o.push("left:" + b.left + "px");
+      if (b.top != null) o.push("top:" + b.top + "px");
+      if (b.w != null) o.push("width:" + b.w + "px");
+      o.push("height:" + (b.h != null ? b.h + "px" : "auto"));
+      return o.join(";");
+    }
 
     function tagEl(t) {
       var L = C.lobby;
@@ -356,56 +404,63 @@
       return h("div", "es-instbar", null, [hlFrag(txt)]);
     }
 
-    // ---------- 도서 검색대 (compare) ----------
-    var KO = function () { return C.kiosk; };
-    function kioskSolved() { return !!st.pieces.kiosk; }
-    function kioskBothSearched() { return st.kiosk.searched[0] && st.kiosk.searched[1]; }
+    // 조각 그림 (전시물 공통)
+    function pieceImg(cls, style) {
+      return h("img", cls, { src: A + asset("piece", "card-piece.png"), alt: ALT.piece, style: style || null });
+    }
+    function foundNow(id) { st.pieces[id] = true; justFound = true; }
 
-    function kioskSelectCard(i) {
-      if (st.kiosk.card === i) return;
-      st.kiosk.card = i;
-      st.kiosk.shown = false;          // 카드를 바꾸면 두 검색대 결과를 지움
+    // ---------- compare: 두 장치 비교 (예: 도서 검색대) ----------
+    function cmpSolved(id) { return !!st.pieces[id]; }
+    function cmpAllSearched(id) { return st[id].searched.every(Boolean); }
+
+    function cmpSelectCard(id, i) {
+      var s = st[id];
+      if (s.card === i) return;
+      s.card = i;
+      s.shown = false;          // 카드를 바꾸면 두 장치 결과를 지움
       render(); save();
     }
-    function kioskSearch() {
-      st.kiosk.searched[st.kiosk.card] = true;
-      st.kiosk.shown = true;
+    function cmpSearch(id) {
+      var s = st[id];
+      s.searched[s.card] = true;
+      s.shown = true;
       render(); emit();
     }
-    function kioskAnswer(q, i) {
-      if (kioskSolved()) return;
-      var def = KO()[q];
-      st.kiosk[q] = i;
-      if (i !== def.answer) { st.kiosk.wrong[q] += 1; }
-      else if (q === "q2" && st.kiosk.q1 === KO().q1.answer) { st.pieces.kiosk = true; justFound = true; }
+    function cmpAnswer(id, q, i) {
+      if (cmpSolved(id)) return;
+      var K = C[id], s = st[id], def = K[q];
+      s[q] = i;
+      if (i !== def.answer) { s.wrong[q] += 1; }
+      else if (q === "q2" && s.q1 === K.q1.answer) { foundNow(id); }
       render(); emit();
     }
 
-    function kioskBody() {
-      var K = KO();
+    function compareBody(id) {
+      var K = C[id];
       var body = h("div", "es-ebody es-kiosk");
-      // 위: 손님 카드 열 + 검색대 두 대
+      // 위: 카드 열 + 장치 두 대
       body.append(h("div", "es-kiosk-top", null, [
-        kioskCardCol(K),
-        kioskBooth(K, 0),
-        kioskBooth(K, 1),
+        cmpCardCol(id, K),
+        cmpBooth(id, K, 0),
+        cmpBooth(id, K, 1),
       ]));
       // 아래: 질문
-      body.append(kioskQuestions(K));
+      body.append(cmpQuestions(id, K));
       return body;
     }
 
-    function kioskCardCol(K) {
+    function cmpCardCol(id, K) {
+      var s = st[id];
       var cards = K.cards.map(function (c, i) {
-        var on = st.kiosk.card === i;
-        return h("button", "es-guest" + (on ? " on" : ""), { type: "button", on: { click: function () { kioskSelectCard(i); } } }, [
-          h("img", "es-guest-face", { src: C.assetBase + c.face, alt: c.name }),
-          h("div", "es-guest-info", null, [
-            h("div", "es-guest-name", { text: c.name }),
-            h("div", "es-guest-lbl", { text: K.oftenLabel }),
-            h("div", "es-guest-field", { text: c.fields }),
-            st.kiosk.searched[i] ? h("div", "es-guest-done", { text: K.searchedTag }) : null,
-          ]),
+        var on = s.card === i;
+        var info = K.cardJoin
+          ? [h("div", "es-guest-lbl", { text: c.name + K.cardJoin + K.oftenLabel }), h("div", "es-guest-field big", { text: c.fields })]
+          : [h("div", "es-guest-name", { text: c.name }), h("div", "es-guest-lbl", { text: K.oftenLabel }), h("div", "es-guest-field", { text: c.fields })];
+        if (s.searched[i]) info.push(h("div", "es-guest-done", { text: K.searchedTag }));
+        return h("button", "es-guest" + (on ? " on" : ""), { type: "button", "aria-pressed": K.cardJoin ? (on ? "true" : "false") : null, on: { click: function () { cmpSelectCard(id, i); } } }, [
+          c.face ? h("img", "es-guest-face", { src: C.assetBase + c.face, alt: K.cardJoin ? "" : c.name }) : null,
+          h("div", "es-guest-info", null, info),
         ]);
       });
       return h("div", "es-kiosk-cards", null, [
@@ -414,45 +469,56 @@
         h("div", "es-col-title", { text: K.queryTitle }),
         h("div", "es-query-row", null, [
           h("div", "es-query-box", { text: K.query }),
-          h("button", "es-primary es-search", { type: "button", on: { click: kioskSearch } }, K.searchBtn),
+          h("button", "es-primary es-search", { type: "button", on: { click: function () { cmpSearch(id); } } }, K.searchBtn),
         ]),
       ]);
     }
 
-    function kioskBooth(K, b) {
+    // 장치 결과: head · sub 는 글 또는 함수(카드), items 는 목록 또는 카드별 목록(perCard)
+    function val(v, card) { return typeof v === "function" ? v(card) : v; }
+    function cmpBooth(id, K, b) {
       var booth = K.booths[b];
-      var card = st.kiosk.card;
-      var shown = st.kiosk.shown;
+      var s = st[id];
+      var card = K.cards[s.card];
       var screen;
-      if (!shown) {
+      if (!s.shown) {
         screen = h("div", "es-booth-pre", null, K.beforeSearch.map(function (t) { return h("div", null, { text: t }); }));
-      } else if (b === 0) {
-        screen = h("div", "es-booth-res", null, [
-          h("div", "es-booth-head", { text: K.gaHead }),
-          h("div", "es-booth-sub", { text: K.gaSub }),
-          h("ul", "es-booklist", null, K.gaBooks.map(function (t, i) { return bookItem(t, i); })),
-        ]);
       } else {
+        var res;
+        if (booth.pics) {          // 결과를 그림 칸으로: [{src,label}] (perCard 면 카드마다)
+          var pics = booth.perCard ? booth.pics[s.card] : booth.pics;
+          res = h("div", "es-booth-pics", null, pics.map(function (p) {
+            return h("div", "es-booth-pic", null, [
+              h("img", null, { src: C.assetBase + p.src, alt: p.label }),
+              h("div", "es-booth-piclbl", { text: p.label }),
+            ]);
+          }));
+        } else {
+          var items = booth.perCard ? booth.items[s.card] : booth.items;
+          res = h("ul", "es-booklist", null, items.map(function (t, i) { return bookItem(t, i); }));
+        }
         screen = h("div", "es-booth-res", null, [
-          h("div", "es-booth-head orange", { text: K.naHead(K.cards[card].name) }),
-          h("div", "es-booth-sub", { text: K.naSub(K.cards[card].fields) }),
-          h("ul", "es-booklist", null, K.naBooks[card].map(function (t, i) { return bookItem(t, i); })),
+          h("div", "es-booth-head" + (booth.accent ? " orange" : ""), { text: val(booth.head, card) }),
+          h("div", "es-booth-sub", { text: val(booth.sub, card) }),
+          res,
         ]);
       }
-      // kiosk 그림 위에 얹기
+      // 장치 그림 위에 얹기 (자리는 세트의 boothLayout, 장치마다 booth.layout 으로 바꿀 수 있음)
+      var L = Object.assign({}, K.boothLayout || {}, booth.layout || {});
+      var showSlot = K.slot !== false;
       return h("div", "es-booth", null, [
-        h("img", "es-booth-img", { src: C.assetBase + "kiosk.png", alt: "" }),
-        h("div", "es-booth-screen", null, [
-          h("div", "es-booth-screenhead", null, [
+        h("img", "es-booth-img", { src: C.assetBase + (booth.img || K.boothImg || "kiosk.png"), alt: booth.alt || "" }),
+        h("div", "es-booth-screen", { style: L.screen || null }, [
+          booth.shop ? h("div", "es-booth-screenhead", null, [
             svg(bookIcon()),
             h("span", "es-booth-shop", { text: booth.shop }),
             h("span", "es-booth-query", { text: K.queryHead }),
-          ]),
+          ]) : null,
           screen,
         ]),
-        h("div", "es-booth-slot", { style: "background:" + K.cards[card].color }),
-        h("div", "es-booth-inserted", { text: K.cards[card].name }),
-        h("div", "es-booth-plate", { text: booth.plate }),
+        showSlot ? h("div", "es-booth-slot", { style: "background:" + card.color + (L.slot ? ";" + L.slot : "") }) : null,
+        showSlot ? h("div", "es-booth-inserted", { text: card.name, style: L.inserted || null }) : null,
+        h("div", "es-booth-plate", { text: booth.plate, style: L.plate || null }),
       ]);
     }
     function bookItem(t, i) {
@@ -463,27 +529,30 @@
       ]);
     }
 
-    function kioskQuestions(K) {
-      if (!kioskBothSearched()) {
-        var remain = (st.kiosk.searched[0] ? 0 : 1) + (st.kiosk.searched[1] ? 0 : 1);
+    function cmpQuestions(id, K) {
+      var s = st[id];
+      // 정답 보기에서 C.answers.openLocked 면 잠긴 질문도 열어 정답 표시
+      var openForAns = shownAnswers && C.answers && C.answers.openLocked;
+      if (!cmpAllSearched(id) && !openForAns) {
+        var remain = s.searched.filter(function (v) { return !v; }).length;
         return h("div", "es-kiosk-q", null, [
           h("div", "es-q-locked", null, [svg(lockIcon()), h("span", null, { text: K.locked(K.remainWords[remain]) })]),
         ]);
       }
-      var cols = [questionBlock(K, "q1")];
-      if (st.kiosk.q1 === K.q1.answer) cols.push(questionBlock(K, "q2"));
+      var cols = [cmpQuestion(id, K, "q1")];
+      if (s.q1 === K.q1.answer || openForAns) cols.push(cmpQuestion(id, K, "q2"));
       var kids = [h("div", "es-q-cols", null, cols)];
-      if (kioskSolved()) {
+      if (cmpSolved(id)) {
         kids.push(h("div", "es-q-found", null, [
-          h("img", "es-q-piece", { src: C.assetBase + "card-piece.png", alt: "출입 카드 조각" }),
+          pieceImg("es-q-piece"),
           h("span", null, { text: K.foundMsg }),
         ]));
       }
       return h("div", "es-kiosk-q", null, kids);
     }
-    function questionBlock(K, q) {
+    function cmpQuestion(id, K, q) {
       var def = K[q];
-      var picked = st.kiosk[q];
+      var picked = st[id][q];
       var correct = picked === def.answer;
       var kids = [h("div", "es-q-prompt", { text: def.prompt })];
       var choices = def.choices.map(function (txt, i) {
@@ -491,7 +560,7 @@
         if (picked === i) cls += correct ? " right" : " wrong";
         if (shownAnswers && i === def.answer) cls += " ans";
         var mark = picked === i ? h("span", "es-choice-mk", { text: correct ? "✓ " : "다시 " }) : null;
-        return h("button", cls, { type: "button", disabled: kioskSolved() ? "" : null, on: { click: function () { kioskAnswer(q, i); } } }, [
+        return h("button", cls, { type: "button", disabled: cmpSolved(id) ? "" : null, on: { click: function () { cmpAnswer(id, q, i); } } }, [
           h("span", "es-choice-dot"), mark, h("span", null, { text: txt }),
           shownAnswers && i === def.answer ? h("span", "es-ans-tag", { text: "✓ 정답" }) : null,
         ]);
@@ -500,102 +569,124 @@
       // 틀림 글 / 2단계 도움말
       if (picked != null && !correct) {
         kids.push(h("div", "es-q-wrong", { text: def.wrong }));
-        if (st.kiosk.wrong[q] >= 2) kids.push(h("div", "es-q-help2", { text: def.help2 }));
+        if (st[id].wrong[q] >= 2) kids.push(h("div", "es-q-help2", { text: def.help2 }));
       }
       return h("div", "es-qblock", null, kids);
     }
 
-    // ---------- 선풍기 진열대 (pick) ----------
-    function fansUnits() { return C.fans.units; }
-    // 자리 섞기 — 윗줄(0,1,2)에 인공지능 선풍기가 1대 또는 2대일 때까지 다시 섞음
-    function shuffleFans() {
-      var idx = [0, 1, 2, 3, 4, 5];
-      function aiTop(order) { var c = 0; for (var p = 0; p < 3; p++) if (fansUnits()[order[p]].ai) c++; return c; }
+    // ---------- pick: 맞는 것만 골라 켜기 (예: 선풍기 진열대) ----------
+    // 맞는 카드 = units[].answer (없으면 units[].ai)
+    function pkIsAns(u) { return u.answer != null ? !!u.answer : !!u.ai; }
+    function pkCols(F) { return F.cols || 3; }
+    function pkRows(F) { return F.rows || Math.ceil(F.units.length / pkCols(F)); }
+    // 자리 섞기 — 윗줄에 맞는 카드가 1장 이상, (한 줄 칸 수 − 1)장 이하가 될 때까지 다시 섞음
+    //  F.topMax 가 있으면 윗줄 맞는 카드를 그 수 이하로
+    function pkShuffle(F) {
+      var n = F.units.length, cols = pkCols(F);
+      var topMax = F.topMax != null ? F.topMax : cols - 1;
+      var idx = []; for (var q = 0; q < n; q++) idx.push(q);
+      function ansTop(order) { var c = 0; for (var p = 0; p < cols; p++) if (pkIsAns(F.units[order[p]])) c++; return c; }
       var guard = 0, c;
       do {
         for (var i = idx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-        c = aiTop(idx);
-      } while ((c < 1 || c > 2) && ++guard < 60);
+        c = ansTop(idx);
+      } while ((c < 1 || c > topMax) && ++guard < 60);
       return idx.slice();
     }
-    function fansInit() { if (!st.fans.order) { st.fans.order = shuffleFans(); save(); } }
-    function fansOnUnits() {
-      var out = [];
-      st.fans.on.forEach(function (v, p) { if (v) out.push(fansUnits()[st.fans.order[p]].n); });
-      return out;
+    function pkInit(id) { if (!st[id].order) { st[id].order = pkShuffle(C[id]); save(); } }
+    function pkCorrect(id) {
+      var F = C[id], s = st[id];
+      return s.on.every(function (v, p) { return v === pkIsAns(F.units[s.order[p]]); });
     }
-    function fansCorrect() { return fansOnUnits().sort(function (a, b) { return a - b; }).join(",") === "3,4,5"; }
-    function fansOnCount() { return st.fans.on.filter(Boolean).length; }
+    function pkOnCount(id) { return st[id].on.filter(Boolean).length; }
 
-    function fansToggle(pos) {
-      if (st.fans.solved) return;
-      st.fans.on[pos] = !st.fans.on[pos];
-      st.fans.result = null;           // 스위치를 바꾸면 틀림 표시를 지움
+    function pkToggle(id, pos) {
+      var s = st[id];
+      if (s.solved) return;
+      s.on[pos] = !s.on[pos];
+      s.result = null;           // 스위치를 바꾸면 틀림 표시를 지움
       render(); save();
     }
-    function fansSend() {
-      if (st.fans.solved) return;
-      if (fansCorrect()) { st.fans.solved = true; st.pieces.fans = true; st.fans.result = "done"; justFound = true; }
-      else { st.fans.tries += 1; st.fans.result = "wrong"; }
+    function pkSend(id) {
+      var s = st[id];
+      if (s.solved) return;
+      if (pkCorrect(id)) { s.solved = true; s.result = "done"; foundNow(id); }
+      else { s.tries += 1; s.result = "wrong"; }
       render(); emit();
     }
 
-    function fansBody() {
-      fansInit();
-      var F = C.fans;
-      var body = h("div", "es-ebody es-fans");
-      // 진열대 (3칸 × 2줄)
+    function pickBody(id) {
+      pkInit(id);
+      var F = C[id];
+      var body = h("div", "es-ebody es-fans" + (F.bodyClass ? " " + F.bodyClass : ""));
+      // 진열대 (칸 × 줄)
       var shelf = h("div", "es-shelf");
-      for (var row = 0; row < 2; row++) {
+      var rows = pkRows(F), cols = pkCols(F);
+      for (var row = 0; row < rows; row++) {
         var rowEl = h("div", "es-shelf-row");
-        for (var col = 0; col < 3; col++) rowEl.append(fanCell(F, row * 3 + col));
+        for (var col = 0; col < cols; col++) {
+          var p = row * cols + col;
+          if (p < F.units.length) rowEl.append(pkCell(id, F, p));
+        }
         shelf.append(rowEl);
-        if (row === 0) shelf.append(h("div", "es-shelf-bar"));
+        if (row < rows - 1) shelf.append(h("div", "es-shelf-bar"));
       }
       body.append(shelf);
-      body.append(fansBottom(F));
+      body.append(pkBottom(id, F));
       return body;
     }
 
-    function fanCell(F, pos) {
-      var u = F.units[st.fans.order[pos]];
-      var on = st.fans.on[pos];
-      // 선풍기 그림: blade(아래, 회전) + body(위)
-      var fan = h("div", "es-fan", null, [
+    // 카드 그림: 회전 날개(blade) + 몸통(body) 두 겹, 또는 그림 한 장(img)
+    function pkFigure(u, on) {
+      if (u.img) {
+        return h("div", "es-fan es-pk-fig" + (on ? " on" : ""), null, [
+          h("img", "es-pk-img", { src: C.assetBase + u.img, alt: "" }),
+        ]);
+      }
+      return h("div", "es-fan", null, [
         on ? h("div", "es-wind", null, [h("i"), h("i"), h("i")]) : null,
-        h("img", "es-fan-blade" + (on ? " spin" : ""), { src: C.assetBase + "fan-blade-" + u.n + ".png", alt: "" }),
-        h("img", "es-fan-body", { src: C.assetBase + "fan-body-" + u.n + ".png", alt: "" }),
+        h("img", "es-fan-blade" + (on ? " spin" : ""), { src: C.assetBase + (u.blade || "fan-blade-" + u.n + ".png"), alt: "" }),
+        h("img", "es-fan-body", { src: C.assetBase + (u.body || "fan-body-" + u.n + ".png"), alt: "" }),
       ]);
+    }
+
+    function pkCell(id, F, pos) {
+      var s = st[id];
+      var u = F.units[s.order[pos]];
+      var on = s.on[pos];
       // 소품 + 이름표
-      var prop = h("div", "es-fan-prop", null, [
+      var prop = u.prop ? h("div", "es-fan-prop", null, [
         h("img", null, { src: C.assetBase + u.prop, alt: "" }),
         u.propText ? h("span", "es-fan-proptext", { text: u.propText }) : null,
-      ]);
+      ]) : null;
       var right = h("div", "es-fan-right", null, [
         h("div", "es-fan-tagrow", null, [
           prop,
           h("span", "es-fan-tag", { style: "background:" + u.color, text: u.label }),
-          shownAnswers && u.ai ? h("span", "es-fan-anstag", { text: C.answers.tag }) : null,
+          shownAnswers && pkIsAns(u) ? h("span", "es-fan-anstag", { text: C.answers.tag }) : null,
         ]),
         h("div", "es-fan-card", { text: u.card }),
         h("button", "es-switch" + (on ? " on" : ""), {
           type: "button", role: "switch", "aria-checked": on ? "true" : "false",
-          disabled: st.fans.solved ? "" : null,
-          on: { click: function () { fansToggle(pos); } },
+          disabled: s.solved ? "" : null,
+          on: { click: function () { pkToggle(id, pos); } },
         }, [h("span", "es-switch-knob"), h("span", "es-switch-lbl", { text: on ? F.switchOn : F.switchOff })]),
       ]);
-      return h("div", "es-fan-cell", null, [fan, right]);
+      // F.figure:false 면 카드 그림 없이 글 카드 (소품 그림 + 이름표 + 문장 + 스위치)
+      if (F.figure === false) return h("div", "es-fan-cell es-pk-text" + (on ? " on" : ""), null, [right]);
+      return h("div", "es-fan-cell", null, [pkFigure(u, on), right]);
     }
 
-    function fansBottom(F) {
-      var cm = F.cover;
-      var state = st.fans.result;         // null | 'wrong' | 'done'
-      var coverCls = "es-cover" + (state === "done" ? " flew" : state === "wrong" ? " shake" : "");
-      var cover = h("div", coverCls, null, [
-        state === "done" ? h("img", "es-cover-piece", { src: C.assetBase + "card-piece.png", alt: "출입 카드 조각" }) : null,
-        h("img", "es-cover-stand", { src: C.assetBase + "cover-stand.png", alt: "" }),
-        h("img", "es-cover-cloth", { src: C.assetBase + "cover-cloth.png", alt: "" }),
-        h("span", "es-cover-q", { text: F.qMark }),
+    function pkBottom(id, F) {
+      var cm = F.cover, s = st[id];
+      var state = s.result;         // null | 'wrong' | 'done'
+      // 자리: cm.box(덮개 전체) · standBox · clothBox · pieceBox. shakeWhole 이면 틀릴 때 받침까지 들썩임
+      var coverCls = "es-cover" + (state === "done" ? " flew" : state === "wrong" ? " shake" : "") + (cm.shakeWhole ? " whole" : "");
+      var cover = h("div", coverCls, { style: boxStyle(cm.box) }, [
+        state === "done" ? pieceImg("es-cover-piece", boxStyle(cm.pieceBox)) : null,
+        h("img", "es-cover-stand", { src: C.assetBase + (cm.stand || "cover-stand.png"), alt: cm.standAlt || "", style: boxStyle(cm.standBox) }),
+        h("img", "es-cover-cloth", { src: C.assetBase + (cm.cloth || "cover-cloth.png"), alt: "", style: boxStyle(cm.clothBox) }),
+        F.qMark ? h("span", "es-cover-q", { text: F.qMark }) : null,
       ]);
       // 안내 글
       var msgKids, msgCls = "es-cover-msg";
@@ -603,43 +694,49 @@
       else if (state === "wrong") {
         msgCls += " orange";
         msgKids = [h("div", null, { text: cm.wrong })];
-        if (st.fans.tries >= 2) msgKids.push(h("div", "es-cover-help2", { text: cm.help2 }));
+        if (s.tries >= 2) msgKids.push(h("div", "es-cover-help2", { text: cm.help2 }));
       } else msgKids = [h("div", null, { text: cm.start })];
 
       return h("div", "es-fans-bottom", null, [
         cover,
         h("div", msgCls, null, msgKids),
         h("div", "es-fans-send", null, [
-          h("span", "es-fans-count", { text: F.onCount(fansOnCount()) }),
-          h("button", "es-primary", { type: "button", disabled: st.fans.solved ? "" : null, on: { click: fansSend } }, F.sendBtn),
+          h("span", "es-fans-count", { text: F.onCount(pkOnCount(id)) }),
+          h("button", "es-primary", { type: "button", disabled: s.solved ? "" : null, on: { click: function () { pkSend(id); } } }, F.sendBtn),
         ]),
       ]);
     }
 
-    // ---------- 자율 주행 자동차 (sequence) ----------
-    function carScenes() { return C.car.scenes; }
-    function carArrived() { return st.car.step >= carScenes().length; }
-    function carCurX() { return carArrived() ? C.car.arriveX : carScenes()[st.car.step].carX; }
-    function carCamX() { var x = carCurX(); return Math.max(-402, Math.min(0, -(x * 1.4 - 200))); }
-    function carSceneOf(label) { var s = carScenes(); for (var i = 0; i < s.length; i++) if (s[i].answer === label) return i; return -1; }
+    // ---------- sequence: 장면마다 이름표 끼우기 (예: 자율 주행 자동차) ----------
+    function sqScenes(id) { return C[id].scenes; }
+    function sqArrived(id) { return st[id].step >= sqScenes(id).length; }
+    function sqCurX(id) { return sqArrived(id) ? C[id].arriveX : sqScenes(id)[st[id].step].carX; }
+    // 화면 따라가기: zoom(1.4) · camMin(-402) · camLead(200)
+    function sqCamX(id) {
+      var S = C[id].scene, z = S.zoom || 1.4;
+      var min = S.camMin != null ? S.camMin : -402, lead = S.camLead != null ? S.camLead : 200;
+      return Math.max(min, Math.min(0, -(sqCurX(id) * z - lead)));
+    }
+    function sqSceneOf(id, label) { var s = sqScenes(id); for (var i = 0; i < s.length; i++) if (s[i].answer === label) return i; return -1; }
 
-    function carPlace(label) {
-      if (carArrived()) return;
-      var def = carScenes()[st.car.step];
+    function sqPlace(id, label) {
+      if (sqArrived(id)) return;
+      var s = st[id];
+      var def = sqScenes(id)[s.step];
       if (label === def.answer) {
-        st.car.step += 1;
-        if (carArrived()) { st.pieces.car = true; justFound = true; }
+        s.step += 1;
+        if (sqArrived(id)) foundNow(id);
       } else {
-        st.car.wrongAt[st.car.step] += 1;
+        s.wrongAt[s.step] += 1;
       }
       render(); emit();
     }
 
     // 장면 글에 핵심 구절 형광펜 (같은 장면 두 번 틀림)
-    function carSceneTextFrag() {
-      if (carArrived()) return document.createTextNode(C.car.arriveText);
-      var def = carScenes()[st.car.step];
-      if (st.car.wrongAt[st.car.step] >= 2 && def.hl && def.text.indexOf(def.hl) >= 0) {
+    function sqTextFrag(id) {
+      if (sqArrived(id)) return document.createTextNode(C[id].arriveText);
+      var def = sqScenes(id)[st[id].step];
+      if (st[id].wrongAt[st[id].step] >= 2 && def.hl && def.text.indexOf(def.hl) >= 0) {
         var frag = document.createDocumentFragment();
         var parts = def.text.split(def.hl);
         frag.append(document.createTextNode(parts[0]));
@@ -650,98 +747,96 @@
       return document.createTextNode(def.text);
     }
 
-    function carBody() {
-      var CA = C.car, S = CA.scene;
+    function sequenceBody(id) {
+      var CA = C[id], S = CA.scene, s = st[id];
       var body = h("div", "es-ebody es-car");
 
-      // 도로 장면 창
-      var scene = h("div", "es-scene", { style: "transform: translateX(" + carCamX() + "px) scale(1.4)" });
+      // 장면 창
+      var scene = h("div", "es-scene", { style: "transform: translateX(" + sqCamX(id) + "px) scale(" + (S.zoom || 1.4) + ")" + (S.h ? ";height:" + S.h + "px" : "") });
       // 바닥 그림들
       S.overlays.forEach(function (o) {
         scene.append(h("img", "es-sc-img", { src: C.assetBase + o.src, alt: "",
           style: "left:" + o.left + "px;top:" + o.top + "px;width:" + o.w + "px;height:" + o.h + "px" }));
       });
-      // 장식 선 (주황 점선 · 노란 화살표 · 도착 기둥) — 장면별로 보임
-      scene.append(carLinesSvg());
-      // 그림 위 글자
-      scene.append(h("div", "es-sc-tag es-sc-data", { text: S.dataLabel }));
-      scene.append(h("div", "es-sc-sign", { text: S.signLabel }));
-      // 아이 위 빨간 "!" — 장면 4(step 3)에서만
-      if (st.car.step === 3) scene.append(h("div", "es-sc-excl", { text: "!" }));
-      // 자동차 (오른쪽을 향함)
-      var carX = carCurX();
-      scene.append(h("img", "es-sc-car", { src: C.assetBase + "car-orange.png", alt: "자율 주행 자동차",
-        style: "left:" + carX + "px;top:" + S.car.top + "px;width:" + S.car.w + "px;height:" + S.car.h + "px" }));
-      if (carArrived()) {
-        // 지붕 오른쪽 위 (아이 머리와 겹치지 않는 자리)
-        scene.append(h("img", "es-sc-piece", { src: C.assetBase + "card-piece.png", alt: "출입 카드 조각",
-          style: "left:" + (carX + 104) + "px;top:" + (S.car.top - 30) + "px" }));
+      // 장식 선 — 늘 보이는 것(S.lines) + 장면별(scenes[i].lines)
+      scene.append(sqLinesSvg(id));
+      // 구역(zones): 지금 구역은 밝게, 지난 구역 흰 막 45%, 남은 구역 25% + 지금 구역 노란 점선 테두리
+      if (S.zones) {
+        var arrivedZ = sqArrived(id);
+        S.zones.forEach(function (z, i) {
+          var op = (arrivedZ || i === s.step) ? 0 : (i < s.step ? 0.45 : 0.25);
+          scene.append(h("div", "es-sc-dim", { "aria-hidden": "true", style: "left:" + z.x + "px;width:" + z.w + "px;opacity:" + op }));
+        });
+        if (!arrivedZ) {
+          var zr = S.zones[s.step], ring = S.ring || {};
+          var rx = zr.rx != null ? zr.rx : zr.x, rw = zr.rw != null ? zr.rw : zr.w;
+          scene.append(h("div", "es-sc-ring", { "aria-hidden": "true",
+            style: "left:" + rx + "px;width:" + rw + "px;top:" + (ring.top != null ? ring.top : 30) + "px;height:" + (ring.h != null ? ring.h : 316) + "px" }));
+        }
       }
-      body.append(h("div", "es-road-win", null, [scene]));
+      // 그림 위 글자 (늘 보임)
+      (S.labels || []).forEach(function (lb) { scene.append(h("div", lb.cls, { text: lb.text, style: lb.style || null })); });
+      // 장면별 표시 (예: 아이 위 빨간 "!")
+      if (!sqArrived(id)) (sqScenes(id)[s.step].marks || []).forEach(function (m) {
+        scene.append(h("div", m.cls, { text: m.text, style: m.style || null }));
+      });
+      // 움직이는 그림
+      var carX = sqCurX(id);
+      scene.append(h("img", "es-sc-car", { src: C.assetBase + (S.mover || "car-orange.png"), alt: ALT.mover,
+        style: "left:" + carX + "px;top:" + S.car.top + "px;width:" + S.car.w + "px;height:" + S.car.h + "px" }));
+      // 움직이는 그림 머리 위 이름표 (S.moverTag 가 있을 때만, 그림과 함께 움직임)
+      if (S.moverTag) {
+        scene.append(h("div", "es-sc-movertag", { "aria-hidden": "true", text: S.moverTag,
+          style: "left:" + (carX + S.car.w / 2) + "px;top:" + (S.car.top - 36) + "px" }));
+      }
+      if (sqArrived(id)) {
+        var po = S.pieceOffset || { x: 104, y: -30 };
+        scene.append(pieceImg("es-sc-piece", "left:" + (carX + po.x) + "px;top:" + (S.car.top + po.y) + "px"));
+      }
+      body.append(h("div", "es-road-win", S.winH ? { style: "height:" + S.winH + "px" } : null, [scene]));
 
       // 장면 글 줄
       body.append(h("div", "es-scene-line", null, [
-        h("span", "es-scene-chip" + (carArrived() ? " arrive" : ""), { text: carArrived() ? CA.arriveChip : CA.sceneChip }),
-        h("span", "es-scene-text", null, [carSceneTextFrag()]),
+        h("span", "es-scene-chip" + (sqArrived(id) ? " arrive" : ""), { text: sqArrived(id) ? CA.arriveChip : CA.sceneChip }),
+        h("span", "es-scene-text", null, [sqTextFrag(id)]),
       ]));
 
       // 계기판
-      body.append(carDash(CA));
+      body.append(sqDash(id, CA));
       return body;
     }
 
-    function carLinesSvg() {
+    function sqLinesSvg(id) {
       var ns = "http://www.w3.org/2000/svg";
-      var s = document.createElementNS(ns, "svg");
-      s.setAttribute("class", "es-sc-lines");
-      s.setAttribute("viewBox", "0 0 992 270");
-      var step = st.car.step;
-      var out = "";
-      // 오른쪽 끝 남색 도착 기둥 (늘 보임)
-      out += '<rect x="972" y="118" width="20" height="134" rx="4" fill="#172036"/>';
-      // 장면 1(step 0): 자동차 지붕 센서 → 학생 · 신호등 (주황 점선 두 줄)
-      if (step === 0) {
-        out += '<g class="es-line-grp">'
-          + '<path d="M96 150 L281 120" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
-          + '<path d="M96 150 L346 118" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
-          + '</g>';
-      }
-      // 장면 2(step 1): 데이터 장치 → 자동차 쪽으로 내려오는 한 줄
-      if (step === 1) {
-        out += '<g class="es-line-grp">'
-          + '<path d="M430 166 Q362 198 300 208" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
-          + '</g>';
-      }
-      // 장면 3(step 2): 큰길 → 샛길 입구로 휘어 드는 노란 굽은 화살표
-      if (step === 2) {
-        out += '<g class="es-line-grp">'
-          + '<path d="M498 200 Q566 152 616 122" stroke="#ffd43b" stroke-width="6" fill="none" stroke-linecap="round"/>'
-          + '<path d="M616 122 l-17 1 7 15 z" fill="#ffd43b"/>'
-          + '</g>';
-      }
-      s.innerHTML = out;
-      return s;
+      var S = C[id].scene;
+      var g = document.createElementNS(ns, "svg");
+      g.setAttribute("class", "es-sc-lines");
+      g.setAttribute("viewBox", S.viewBox || "0 0 992 270");
+      var out = S.lines || "";
+      if (!sqArrived(id)) out += sqScenes(id)[st[id].step].lines || "";
+      g.innerHTML = out;
+      return g;
     }
 
-    function carDash(CA) {
-      var s = carScenes();
-      // 빈칸 다섯 개
-      var slots = s.map(function (sc, i) {
+    function sqDash(id, CA) {
+      var sc = sqScenes(id), s = st[id], arrived = sqArrived(id);
+      // 빈칸 (장면 수만큼)
+      var slots = sc.map(function (one, i) {
         var cls = "es-slot5";
         var inner;
-        if (i < st.car.step) { cls += " done"; inner = [h("span", "es-slot5-ck", { text: "✓ " }), sc.answer]; }
-        else if (shownAnswers) { cls += (i === st.car.step && !carArrived()) ? " here" : " empty"; inner = [h("span", "es-slot5-ans", { text: sc.answer })]; }
-        else if (i === st.car.step && !carArrived()) { cls += " here"; inner = [CA.slotHere]; }
+        if (i < s.step) { cls += " done"; inner = [h("span", "es-slot5-ck", { text: "✓ " }), one.answer]; }
+        else if (shownAnswers) { cls += (i === s.step && !arrived) ? " here" : " empty"; inner = [h("span", "es-slot5-ans", { text: one.answer })]; }
+        else if (i === s.step && !arrived) { cls += " here"; inner = [CA.slotHere]; }
         else { cls += " empty"; inner = []; }
         return h("div", cls, null, inner);
       });
       // 이름표 줄 (아직 안 끼운 것만)
-      var labels = CA.labelOrder.filter(function (lb) { return carSceneOf(lb) >= st.car.step; }).map(function (lb) {
-        return h("button", "es-carlabel", { type: "button", disabled: carArrived() ? "" : null, on: { click: function () { carPlace(lb); } } }, lb);
+      var labels = CA.labelOrder.filter(function (lb) { return sqSceneOf(id, lb) >= s.step; }).map(function (lb) {
+        return h("button", "es-carlabel", { type: "button", disabled: arrived ? "" : null, on: { click: function () { sqPlace(id, lb); } } }, lb);
       });
       // 오른쪽 안내 (도착하면 숨김)
-      var wrong = !carArrived() && st.car.wrongAt[st.car.step] > 0;
-      var guide = h("div", "es-car-guide" + (wrong ? " wrong" : ""), { text: carArrived() ? "" : (wrong ? CA.wrong : CA.guide) });
+      var wrong = !arrived && s.wrongAt[s.step] > 0;
+      var guide = h("div", "es-car-guide" + (wrong ? " wrong" : ""), { text: arrived ? "" : (wrong ? CA.wrong : CA.guide) });
 
       return h("div", "es-dash", null, [
         h("div", "es-dash-slots", null, slots),
@@ -753,6 +848,13 @@
     }
 
     // ---------- 지킴이 표정 ----------
+    // 표정별 대체 글 (C.alt.keeperSurprise · keeperPraise 가 있으면)
+    function keeperAlt(base) {
+      var f = keeperFace();
+      if (f === C.assets.keeperSurprise && ALT.keeperSurprise) return ALT.keeperSurprise;
+      if (f === C.assets.keeperPraise && ALT.keeperPraise) return ALT.keeperPraise;
+      return base;
+    }
     function keeperFace() {
       if (st.view === "door") {
         if (st.door.open) return C.assets.keeperPraise;
@@ -794,18 +896,37 @@
       body.append(doorRight(D));
       return body;
     }
+    // 문 그림. C.door.layout 이 있으면 문틀 · 구멍(아치) · 문짝 · 캐릭터 자리를 세트 값으로
+    //  layout = { hole:{left,top,w,h,radius}, frame:{left,top,w}, keeper:{left,top,w}, sign:{left,top,w,h,size}, leafShift }
     function doorGraphic() {
-      var open = st.door.open;
-      var hole = h("div", "es-door-hole", null, [
-        h("img", "es-door-lab", { src: A + "door-lab.jpg", alt: "" }),
-        h("img", "es-door-leaf l" + (open ? " open" : ""), { src: A + "door-panel.png", alt: "" }),
-        h("img", "es-door-leaf r" + (open ? " open" : ""), { src: A + "door-panel.png", alt: "" }),
+      var open = st.door.open, DL = C.door.layout;
+      if (!DL) {
+        var hole0 = h("div", "es-door-hole", null, [
+          h("img", "es-door-lab", { src: A + asset("doorLab", "door-lab.jpg"), alt: "" }),
+          h("img", "es-door-leaf l" + (open ? " open" : ""), { src: A + asset("doorPanel", "door-panel.png"), alt: "" }),
+          h("img", "es-door-leaf r" + (open ? " open" : ""), { src: A + asset("doorPanel", "door-panel.png"), alt: "" }),
+        ]);
+        return h("div", "es-door-left", null, [
+          h("div", "es-door-band"),
+          hole0,
+          h("img", "es-door-frame", { src: A + asset("doorFrame", "door-frame.png"), alt: "" }),
+          h("img", "es-door-keeper", { src: A + keeperFace(), alt: ALT.keeperDoor }),
+        ]);
+      }
+      var H = DL.hole, half = H.w / 2, shift = DL.leafShift != null ? DL.leafShift : half;
+      var leafStyle = "width:" + half + "px;height:" + H.h + "px;--es-leaf:" + shift + "px";
+      var hole = h("div", "es-door-hole", { style: "left:" + H.left + "px;top:" + H.top + "px;width:" + H.w + "px;height:" + H.h + "px" + (H.radius ? ";border-radius:" + H.radius + "px " + H.radius + "px 0 0" : "") }, [
+        h("img", "es-door-lab", { src: A + asset("doorLab", "door-lab.jpg"), alt: ALT.doorView || "", style: "width:100%;height:100%" }),
+        h("img", "es-door-leaf l" + (open ? " open" : ""), { src: A + asset("doorPanel", "door-panel.png"), alt: "", style: leafStyle }),
+        h("img", "es-door-leaf r" + (open ? " open" : ""), { src: A + asset("doorPanel", "door-panel.png"), alt: "", style: leafStyle + ";left:" + half + "px" }),
       ]);
+      var F = DL.frame, K = DL.keeper, SG = DL.sign;
       return h("div", "es-door-left", null, [
         h("div", "es-door-band"),
         hole,
-        h("img", "es-door-frame", { src: A + "door-frame.png", alt: "" }),
-        h("img", "es-door-keeper", { src: A + keeperFace(), alt: "지킴이" }),
+        h("img", "es-door-frame", { src: A + asset("doorFrame", "door-frame.png"), alt: "", style: boxStyle(F) }),
+        SG ? h("div", "es-door-sign", { text: C.door.sign, style: pos(SG) + ";width:" + SG.w + "px;height:" + SG.h + "px" + (SG.size ? ";font-size:" + SG.size + "px" : "") }) : null,
+        h("img", "es-door-keeper body", { src: A + keeperFace(), alt: keeperAlt(ALT.keeperDoor), style: boxStyle(K) }),
       ]);
     }
     function doorRight(D) {
@@ -820,22 +941,22 @@
       else right.append(doorStep3(D));
       return right;
     }
-    function pieceMini() { return h("img", "es-door-minipiece", { src: A + "card-piece.png", alt: "" }); }
+    function pieceMini() { return h("img", "es-door-minipiece", { src: A + asset("piece", "card-piece.png"), alt: "" }); }
     function doorCard(D) {
       var sent = h("div", "es-door-sentence");
       D.sentence.forEach(function (seg) {
         if (seg.t != null) { sent.append(document.createTextNode(seg.t)); return; }
         var val = st.door.blanks[seg.blank];
         if (val != null) sent.append(h("span", "es-blank filled", { text: val }));
-        else if (shownAnswers) sent.append(h("span", "es-blank ans", { text: D.blankAccept[seg.blank][seg.blank === 1 ? 1 : 0] }));
+        else if (shownAnswers) sent.append(h("span", "es-blank ans", { text: D.blankShow ? D.blankShow[seg.blank] : D.blankAccept[seg.blank][seg.blank === 1 ? 1 : 0] }));
         else sent.append(h("span", "es-blank"));
       });
+      // D.cardCount(조각 수 → 글) 가 있으면 작은 조각 · 바코드 대신 "조각 3 / 3"
+      var head = D.cardCount
+        ? [h("span", "es-door-cardtitle", { text: D.cardTitle }), h("span", "es-door-cardcount", { text: D.cardCount(pieceCount(), EX.length) })]
+        : [h("span", "es-door-cardpieces", null, EX.map(pieceMini)), h("span", "es-door-cardtitle", { text: D.cardTitle }), h("span", "es-door-barcode", { "aria-hidden": "true" })];
       return h("div", "es-door-card", null, [
-        h("div", "es-door-cardhead", null, [
-          h("span", "es-door-cardpieces", null, [pieceMini(), pieceMini(), pieceMini()]),
-          h("span", "es-door-cardtitle", { text: D.cardTitle }),
-          h("span", "es-door-barcode", { "aria-hidden": "true" }),
-        ]),
+        h("div", "es-door-cardhead", null, head),
         sent,
       ]);
     }
@@ -879,7 +1000,7 @@
       var pass = h("div", "es-pass", null, [
         h("div", "es-pass-head", { text: p.title }),
         h("div", "es-pass-body", null, [
-          h("div", "es-pass-photo", null, [svg(personIcon())]),
+          p.photo === false ? null : h("div", "es-pass-photo", null, [svg(personIcon())]),
           h("div", "es-pass-info", null, [
             h("div", "es-pass-name", { text: nameLine }),
             classLine ? h("div", "es-pass-class", { text: classLine }) : null,
@@ -891,6 +1012,12 @@
         h("div", "es-nextbox-head", { text: D.next.title }),
         h("div", "es-nextbox-text", { text: D.next.text }),
       ]);
+      // 입장권 뒷면 (제목 + 줄 목록 {b: 굵은 이름, t: 설명})
+      if (p.back) {
+        var back = h("div", "es-pass-back", null, [h("div", "es-pass-backhead", { text: p.back.title })].concat(
+          p.back.lines.map(function (ln) { return h("div", "es-pass-backline", null, [h("b", null, { text: ln.b }), ln.t]); })));
+        return h("div", "es-door-step es-door-end", null, [h("div", "es-pass-row", null, [pass, back]), next]);
+      }
       return h("div", "es-door-step es-door-end", null, [pass, next]);
     }
 
@@ -900,19 +1027,20 @@
     function helpContent() {
       var v = st.view, inst = "", hints = [];
       if (v === "lobby") inst = allPieces() ? C.lobby.inst.all : C.lobby.inst.notAll;
-      else if (v === "kiosk") {
-        inst = C.kiosk.inst;
-        if (st.kiosk.wrong.q1 > 0) hints.push(C.kiosk.q1.wrong);
-        if (st.kiosk.wrong.q1 >= 2) hints.push(C.kiosk.q1.help2);
-        if (st.kiosk.wrong.q2 > 0) hints.push(C.kiosk.q2.wrong);
-        if (st.kiosk.wrong.q2 >= 2) hints.push(C.kiosk.q2.help2);
-      } else if (v === "fans") {
-        inst = C.fans.inst;
-        if (st.fans.tries > 0) hints.push(C.fans.cover.wrong);
-        if (st.fans.tries >= 2) hints.push(C.fans.cover.help2);
-      } else if (v === "car") {
-        inst = C.car.inst;
-        if (!carArrived() && st.car.wrongAt[st.car.step] > 0) hints.push(C.car.wrong);
+      else if (isExhibit(v)) {
+        var E = C[v], k = kindOf(v), x = st[v];
+        inst = E.inst;
+        if (k === "compare") {
+          if (x.wrong.q1 > 0) hints.push(E.q1.wrong);
+          if (x.wrong.q1 >= 2) hints.push(E.q1.help2);
+          if (x.wrong.q2 > 0) hints.push(E.q2.wrong);
+          if (x.wrong.q2 >= 2) hints.push(E.q2.help2);
+        } else if (k === "pick") {
+          if (x.tries > 0) hints.push(E.cover.wrong);
+          if (x.tries >= 2) hints.push(E.cover.help2);
+        } else if (k === "sequence") {
+          if (!sqArrived(v) && x.wrongAt[x.step] > 0) hints.push(E.wrong);
+        }
       } else if (v === "door") {
         var ds = doorStep();
         inst = ds === 3 ? C.door.helpInst.open : ds === 2 ? C.door.helpInst.last : C.door.helpInst.blank;
@@ -955,15 +1083,17 @@
 
     // ---------- 전시물 본문 선택 ----------
     function viewBody() {
-      if (st.view === "kiosk") return kioskBody();
-      if (st.view === "fans") return fansBody();
-      if (st.view === "car") return carBody();
+      if (isExhibit(st.view)) {
+        var k = kindOf(st.view);
+        if (k === "compare") return compareBody(st.view);
+        if (k === "pick") return pickBody(st.view);
+        if (k === "sequence") return sequenceBody(st.view);
+      }
       if (st.view === "door") return doorBody();
       return stubBody();
     }
 
     // ================= 렌더 =================
-    var INST = { kiosk: "kiosk", fans: "fans", car: "car" };
     function render() {
       root.classList.toggle("es-answers", shownAnswers);
       board.innerHTML = "";
@@ -974,8 +1104,7 @@
         board.append(lobbyBody());
         board.append(lobbyBottom());
       } else {
-        var key = INST[st.view];
-        if (key && C[key]) board.append(instBar(C[key].inst));
+        if (isExhibit(st.view) && C[st.view]) board.append(instBar(C[st.view].inst));
         board.append(viewBody());
       }
       if (helpOpen) board.append(helpModal());
@@ -1018,7 +1147,7 @@
         if (praiseTimer) clearTimeout(praiseTimer);
         bubbleStop();
         root.innerHTML = "";
-        root.classList.remove("es-root", "es-answers");
+        root.classList.remove("es-root", "es-answers", setCls);
       },
     };
   }

@@ -27,8 +27,13 @@
     function toParent(msg) { if (embedded) window.parent.postMessage(msg, "*"); }
     if (embedded) document.documentElement.classList.add("embedded");
 
-    // 세트 (안 고르면 ailab)
+    // 세트 (안 고르면 ailab). content.js 에 없는 세트는 content-<세트>.js 를 불러온다
     var setName = params.get("set") || "ailab";
+    if (!(window.ESCAPE_CONTENTS || {})[setName] && /^[a-z0-9-]+$/.test(setName)) {
+      var req = new XMLHttpRequest();
+      req.open("GET", "content-" + setName + ".js", false);   // 같은 폴더 · 작은 파일이라 동기로 읽음
+      try { req.send(); if (req.status === 200) { var sc = document.createElement("script"); sc.text = req.responseText; document.head.appendChild(sc); } } catch (e) {}
+    }
     var content = (window.ESCAPE_CONTENTS || {})[setName] || (window.ESCAPE_CONTENTS || {}).ailab;
 
     // 처음 열 때만 정답 보기 (?answers=1). 그 뒤 토글은 메시지로만.

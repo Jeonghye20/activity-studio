@@ -83,6 +83,7 @@ window.ESCAPE_CONTENTS.ailab = {
 
   // ---------- 도서 검색대 (compare, 교과서 168쪽) ----------
   kiosk: {
+    kind: "compare",
     inst: "손님 카드를 바꿔 가며 두 검색대에 [[같은 검색어]]를 넣어 보자.",
     cardTitle: "손님 카드",
     oftenLabel: "자주 산 분야",
@@ -97,22 +98,23 @@ window.ESCAPE_CONTENTS.ailab = {
       { name: "손님 둘", face: "guest-2.jpg", fields: "요리, 여행", color: "#fff3bf" },
     ],
     // 검색대 두 대
+    //  head · sub: 글 또는 function(카드). items: 목록, perCard 면 카드별 목록. accent 면 머리 글 진주황
     booths: [
-      { key: "ga", plate: "검색대 가", shop: "별숲 서점" },
-      { key: "na", plate: "검색대 나", shop: "숲속 서점" },
+      // 검색대 가: 손님이 바뀌어도 같은 3권
+      { key: "ga", plate: "검색대 가", shop: "별숲 서점",
+        head: "'과학'이 들어간 도서 3권",
+        sub: "검색어가 들어간 도서 목록입니다.",
+        items: ["과학 실험 100가지", "생활 속 과학", "과학의 역사"] },
+      // 검색대 나: 손님마다 다른 2권
+      { key: "na", plate: "검색대 나", shop: "숲속 서점", accent: true, perCard: true,
+        head: function (card) { return card.name + " 님께 추천하는 도서입니다."; },
+        sub: function (card) { return "선호 분야: " + card.fields; },
+        items: [
+          ["과학 수사 이야기", "별과 우주의 과학"], // 손님 하나
+          ["요리 속 과학", "과학 여행 안내서"],     // 손님 둘
+        ] },
     ],
     beforeSearch: ["검색하기를 누르면", "결과가 나옵니다."],
-    // 검색대 가: 손님이 바뀌어도 같은 3권
-    gaHead: "'과학'이 들어간 도서 3권",
-    gaSub: "검색어가 들어간 도서 목록입니다.",
-    gaBooks: ["과학 실험 100가지", "생활 속 과학", "과학의 역사"],
-    // 검색대 나: 손님마다 다른 2권
-    naHead: function (name) { return name + " 님께 추천하는 도서입니다."; },
-    naSub: function (fields) { return "선호 분야: " + fields; },
-    naBooks: [
-      ["과학 수사 이야기", "별과 우주의 과학"], // 손님 하나
-      ["요리 속 과학", "과학 여행 안내서"],     // 손님 둘
-    ],
     // 아래 질문
     locked: function (remain) { return "손님 카드 두 장으로 모두 검색하면 질문이 열립니다. 남은 카드: " + remain; },
     remainWords: ["", "한 장", "두 장"], // index = 남은 카드 수
@@ -135,13 +137,15 @@ window.ESCAPE_CONTENTS.ailab = {
 
   // ---------- 선풍기 진열대 (pick, 교과서 169쪽) ----------
   fans: {
+    kind: "pick",
     inst: "[[인공지능 기능]]이 있는 선풍기만 켜서, 그 바람으로 덮개를 날려 보자.",
     switchOff: "전원 꺼짐",
     switchOn: "전원 켜짐",
     sendBtn: "바람 보내기",
     onCount: function (n) { return "켠 선풍기 " + n + "대"; },
     qMark: "?",
-    // 선풍기 6종 (N 고정, 색·소품·인공지능 여부가 묶임)
+    // 선풍기 6종 (N 고정, 색·소품·인공지능 여부가 묶임). ai = 켜야 맞는 카드
+    // 그림은 fan-body-N · fan-blade-N (body · blade 로 바꿀 수 있고, 그림 한 장이면 img)
     // color = 기능 이름표 바탕(그 선풍기의 연한 색). 글자·테두리는 #172036.
     units: [
       { n: 0, label: "버튼", card: "버튼을 누를 때마다 미풍, 약풍, 강풍, 끄기의 순서로 작동한다.", color: "#74c0fc", prop: "prop-0.png", ai: false },
@@ -161,6 +165,7 @@ window.ESCAPE_CONTENTS.ailab = {
 
   // ---------- 자율 주행 자동차 (sequence, 교과서 166~167쪽) ----------
   car: {
+    kind: "sequence",
     inst: "자동차가 멈춘 곳마다 알맞은 [[특성 이름표]]를 계기판에 끼워 보자.",
     sceneChip: "지금 장면",
     arriveChip: "도착",
@@ -171,10 +176,26 @@ window.ESCAPE_CONTENTS.ailab = {
     labelOrder: ["예측", "학습", "자율성", "상황 인식 및 이해", "최적화"],
     // 장면 다섯 개 (순서 고정)
     scenes: [
-      { carX: 20, text: "자동차가 카메라, 라이다, 레이더로 신호등과 차선, 보행자를 구분합니다.", answer: "상황 인식 및 이해", hl: "구분합니다" },
-      { carX: 170, text: "자동차가 많은 양의 주행 데이터를 바탕으로 더 안전하고 정확하게 주행합니다.", answer: "학습", hl: "주행 데이터를 바탕으로" },
-      { carX: 340, text: "자동차가 여러 변수를 따져 가장 빠른 길을 찾습니다.", answer: "최적화", hl: "가장 빠른 길" },
-      { carX: 520, text: "자동차가 옆 차와 사람의 행동을 내다보고 미리 속도를 줄입니다.", answer: "예측", hl: "내다보고" },
+      // lines = 그 장면에서만 보이는 장식 선(SVG, 장면 992×270 좌표)
+      { carX: 20, text: "자동차가 카메라, 라이다, 레이더로 신호등과 차선, 보행자를 구분합니다.", answer: "상황 인식 및 이해", hl: "구분합니다",
+        // 자동차 지붕 센서 → 학생 · 신호등 (주황 점선 두 줄)
+        lines: '<g class="es-line-grp">'
+          + '<path d="M96 150 L281 120" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
+          + '<path d="M96 150 L346 118" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
+          + '</g>' },
+      { carX: 170, text: "자동차가 많은 양의 주행 데이터를 바탕으로 더 안전하고 정확하게 주행합니다.", answer: "학습", hl: "주행 데이터를 바탕으로",
+        // 데이터 장치 → 자동차 쪽으로 내려오는 한 줄
+        lines: '<g class="es-line-grp">'
+          + '<path d="M430 166 Q362 198 300 208" stroke="#e8890c" stroke-width="2.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>'
+          + '</g>' },
+      { carX: 340, text: "자동차가 여러 변수를 따져 가장 빠른 길을 찾습니다.", answer: "최적화", hl: "가장 빠른 길",
+        // 큰길 → 샛길 입구로 휘어 드는 노란 굽은 화살표
+        lines: '<g class="es-line-grp">'
+          + '<path d="M498 200 Q566 152 616 122" stroke="#ffd43b" stroke-width="6" fill="none" stroke-linecap="round"/>'
+          + '<path d="M616 122 l-17 1 7 15 z" fill="#ffd43b"/>'
+          + '</g>' },
+      { carX: 520, text: "자동차가 옆 차와 사람의 행동을 내다보고 미리 속도를 줄입니다.", answer: "예측", hl: "내다보고",
+        marks: [{ cls: "es-sc-excl", text: "!" }] },  // 아이 위 빨간 "!"
       { carX: 640, text: "자동차가 운전자의 개입 없이 앞차와 간격을 지키며 달립니다.", answer: "자율성", hl: "운전자의 개입 없이" },
     ],
     arriveX: 720,
@@ -191,9 +212,18 @@ window.ESCAPE_CONTENTS.ailab = {
         { src: "person-child.png", left: 716, top: 102, w: 63, h: 66 },
         { src: "car-blue.png", left: 872, top: 174, w: 104, h: 52 },
       ],
+      // 움직이는 그림 (오른쪽을 향함)
+      mover: "car-orange.png",
       car: { top: 146, w: 132, h: 80 },
-      dataLabel: "주행 데이터",
-      signLabel: "빠른 길",
+      // 화면 따라가기: 장면을 zoom 배로 키우고 움직이는 그림을 따라감
+      zoom: 1.4, camMin: -402, camLead: 200,
+      // 늘 보이는 장식 선: 오른쪽 끝 남색 도착 기둥
+      lines: '<rect x="972" y="118" width="20" height="134" rx="4" fill="#172036"/>',
+      // 그림 위 글자 (자리는 escape.css)
+      labels: [
+        { cls: "es-sc-tag es-sc-data", text: "주행 데이터" },
+        { cls: "es-sc-sign", text: "빠른 길" },
+      ],
     },
   },
 
