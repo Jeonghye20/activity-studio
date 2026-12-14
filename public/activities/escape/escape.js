@@ -10,6 +10,7 @@
        pick     카드 여러 장 중 맞는 것만 켜기 → 한 번에 판정
        sequence 장면마다 이름표 끼우기 → 움직이는 그림이 다음 장면으로
      kind 가 없으면 예전 이름(kiosk=compare, fans=pick, car=sequence)을 따른다.
+   - C.review 가 있으면 문이 열린 뒤 '배운 것 정리하기'(정리 질문 + 보기별 오답 설명)로 이어진다.
    - 상태는 한 덩어리(st)로 관리하고 localStorage 에 저장한다(명세 5).
      전시물 상태는 st[전시물 이름] — AI 연구소의 예전 저장값과 같은 모양.
    ========================================================= */
@@ -111,11 +112,16 @@
       if (k === "sequence") return { step: 0, wrongAt: fill(E.scenes.length, 0) };
       return {};
     }
+    function freshReview() {
+      var n = C.review.questions.length;
+      return { q: 0, tried: C.review.questions.map(function () { return []; }), ok: fill(n, false), last: null };
+    }
     function freshState() {
       var s = { view: "lobby", pieces: {} };
       EX.forEach(function (id) { s.pieces[id] = false; });
       EX.forEach(function (id) { s[id] = freshExhibit(id); });
       s.door = { blanks: fill(blankCount(), null), blankWrong: 0, last: null, lastWrong: 0, open: false };
+      if (C.review) s.review = freshReview();
       return s;
     }
     var st = freshState();
@@ -172,6 +178,7 @@
     // ---- 화면 이동 ----
     function go(view) {
       if (view === "door" && !allPieces() && !shownAnswers) { shakeDoorNote(); return; }
+      if ((view === "review" || view === "reviewEnd") && !(C.review && (st.door.open || shownAnswers))) return;
       helpOpen = false;
       if (view === "door") doorSurprise = false;
       if (view === "lobby" && justFound) {
@@ -333,6 +340,11 @@
       var say = cnt >= 3 ? L.keeperSay.all : cnt >= 1 ? L.keeperSay.some : L.keeperSay.none;
       body.append(makeBubble("es-bubble" + (lay.bubble.tail ? " tail-" + lay.bubble.tail : ""), say, { style: pos(lay.bubble) + ";width:" + lay.bubble.w + "px" }));
 
+      // 그림 위 글자 · 장식 (세트 값 lay.labels: [{cls, text, style}])
+      (lay.labels || []).forEach(function (lb) {
+        body.append(h("div", "es-lb" + (lb.cls ? " " + lb.cls : ""), { text: lb.text || null, style: lb.style || null, "aria-hidden": lb.text ? null : "true" }));
+      });
+
       // 이름표 4개
       L.tags.forEach(function (t) {
         body.append(tagEl(t));
@@ -410,6 +422,31 @@
     }
     function foundNow(id) { st.pieces[id] = true; justFound = true; }
 
+    // ---------- 세트 그림 함수에 넘기는 도구 ----------
+    function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow }; }
+    // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 꽂힌 카드). C.listImg = { head, cell }
+    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green' }
+    function listRow(o) {
+      var k = o.scale || 1, LI = C.listImg || {};
+      var cw = Math.round(90 * k), ch = Math.round(79 * k), hw = Math.round(88 * k);
+      var cdw = Math.max(18, Math.round(42 * k)), cdh = Math.max(19, Math.round(44 * k)), peek = Math.max(12, Math.round(27 * k));
+      var cells = o.vals.map(function (v, i) {
+        var hl = (o.hl || []).indexOf(i) >= 0;
+        return h("span", "es-lr-cell" + (hl ? " hl " + (o.hlColor || "orange") : ""), { style: "width:" + cw + "px;height:" + (ch + peek) + "px" }, [
+          h("span", "es-lr-card" + (v === "×" ? " x" : ""), { text: v, style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px;font-size:" + Math.max(v === "×" ? 15 : 11, Math.round((v === "×" ? 30 : 21) * k)) + "px" }),
+          h("img", null, { src: (C.assetBase || A) + LI.cell, alt: "", style: "width:" + cw + "px;height:" + ch + "px" }),
+          h("span", "es-lr-no", { text: String(i + 1), style: "font-size:" + Math.round(14 * Math.max(k, .85)) + "px;bottom:" + Math.round(6 * k) + "px" }),
+        ]);
+      });
+      return h("div", "es-lr", null, [
+        o.cap != null ? h("span", "es-lr-cap", { html: o.cap, style: "width:" + Math.round(104 * Math.max(k, .85)) + "px;padding-bottom:" + Math.round(22 * k) + "px" }) : null,
+        h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
+          h("img", null, { src: (C.assetBase || A) + LI.head, alt: "", style: "width:" + hw + "px;height:" + ch + "px" }),
+          h("span", "es-lr-name", { text: o.name, style: "font-size:" + Math.round(17 * Math.max(k, .8)) + "px;top:" + Math.round(12 * k) + "px" }),
+        ]),
+      ].concat(cells));
+    }
+
     // ---------- compare: 두 장치 비교 (예: 도서 검색대) ----------
     function cmpSolved(id) { return !!st.pieces[id]; }
     function cmpAllSearched(id) { return st[id].searched.every(Boolean); }
@@ -466,11 +503,11 @@
       return h("div", "es-kiosk-cards", null, [
         h("div", "es-col-title", { text: K.cardTitle }),
         h("div", "es-guest-list", null, cards),
-        h("div", "es-col-title", { text: K.queryTitle }),
-        h("div", "es-query-row", null, [
+        K.query != null ? h("div", "es-col-title", { text: K.queryTitle }) : null,
+        K.query != null ? h("div", "es-query-row", null, [
           h("div", "es-query-box", { text: K.query }),
           h("button", "es-primary es-search", { type: "button", on: { click: function () { cmpSearch(id); } } }, K.searchBtn),
-        ]),
+        ]) : h("button", "es-primary es-search wide", { type: "button", on: { click: function () { cmpSearch(id); } } }, K.searchBtn),
       ]);
     }
 
@@ -480,6 +517,22 @@
       var booth = K.booths[b];
       var s = st[id];
       var card = K.cards[s.card];
+      // booth.build(card, ctx, cardIndex) → 결과 화면을 세트가 그림. booth.panel 이면 장치 그림 없이 이름판 + 결과 칸
+      if (booth.panel) {
+        var inner = !s.shown
+          ? h("div", "es-booth-pre", null, K.beforeSearch.map(function (t) { return h("div", null, { text: t }); }))
+          : h("div", "es-bp-res", null, [
+              booth.build ? booth.build(card, hookCtx(), s.card) : null,
+              booth.head ? h("div", "es-bp-msg", { text: val(booth.head, card) }) : null,
+            ]);
+        return h("div", "es-booth es-booth-panel", null, [
+          h("div", "es-bp-title", null, [
+            h("span", "es-bp-plate", { text: booth.plate }),
+            booth.note ? h("span", "es-bp-note", { text: booth.note }) : null,
+          ]),
+          inner,
+        ]);
+      }
       var screen;
       if (!s.shown) {
         screen = h("div", "es-booth-pre", null, K.beforeSearch.map(function (t) { return h("div", null, { text: t }); }));
@@ -593,7 +646,13 @@
       } while ((c < 1 || c > topMax) && ++guard < 60);
       return idx.slice();
     }
-    function pkInit(id) { if (!st[id].order) { st[id].order = pkShuffle(C[id]); save(); } }
+    function pkInit(id) {
+      if (st[id].order) return;
+      var F = C[id];
+      // F.shuffle === false 면 자리를 섞지 않음 (번호가 곧 뜻인 카드)
+      st[id].order = F.shuffle === false ? F.units.map(function (_, i) { return i; }) : pkShuffle(F);
+      save();
+    }
     function pkCorrect(id) {
       var F = C[id], s = st[id];
       return s.on.every(function (v, p) { return v === pkIsAns(F.units[s.order[p]]); });
@@ -618,6 +677,7 @@
     function pickBody(id) {
       pkInit(id);
       var F = C[id];
+      if (F.lists) return pickListsBody(id, F);
       var body = h("div", "es-ebody es-fans" + (F.bodyClass ? " " + F.bodyClass : ""));
       // 진열대 (칸 × 줄)
       var shelf = h("div", "es-shelf");
@@ -707,6 +767,52 @@
       ]);
     }
 
+    // pick 의 리스트 모양 (F.lists): 리스트 두 줄을 위아래로 놓고 번호마다 버튼 하나
+    //  F.lists = { lead, rows:[{key, name, cap}] } · units[i][key] = 칸 값 · cover.machine 그림 + lamps 자리
+    function pickListsBody(id, F) {
+      var s = st[id], LS = F.lists, cm = F.cover, state = s.result, k = LS.scale || 1;
+      var rows = LS.rows.map(function (r) {
+        return listRow({ name: r.name, cap: r.cap, scale: k, vals: s.order.map(function (u) { return F.units[u][r.key]; }) });
+      });
+      // 버튼 줄을 번호 칸에 맞춤 (listRow 와 같은 셈)
+      var colW = Math.round(90 * k) - 3, padL = Math.round(104 * Math.max(k, .85)) + Math.round(88 * k) - 3;
+      var btns = s.order.map(function (u, p) {
+        var on = s.on[p], isAns = pkIsAns(F.units[u]);
+        return h("span", "es-pkl-btncol", { style: "width:" + colW + "px" }, [
+          h("button", "es-pkl-ok" + (on ? " on" : ""), {
+            type: "button", "aria-pressed": on ? "true" : "false", "aria-label": (p + 1) + "번 " + F.switchOff,
+            disabled: s.solved ? "" : null, on: { click: function () { pkToggle(id, p); } },
+          }, on ? F.switchOn : F.switchOff),
+          shownAnswers && isAns ? h("span", "es-pkl-ans", { text: C.answers.tag }) : null,
+        ]);
+      });
+      var panel = h("div", "es-pkl-panel", null, [h("div", "es-pkl-lead", null, [hlFrag(LS.lead)])].concat(rows, [h("div", "es-pkl-btns", { style: "padding-left:" + padL + "px" }, btns)]));
+      // 오른쪽 기계: 그림 + 켜진 등(켠 수만큼) + 끝나면 조각
+      var n = pkOnCount(id);
+      var lamps = (cm.lamps || []).map(function (lp, i) {
+        return i < n ? h("span", "es-pkl-lamp", { style: "left:" + lp.left + "px;top:" + lp.top + "px" }) : null;
+      });
+      var machine = h("div", "es-pkl-machine" + (state === "wrong" ? " shake" : state === "done" ? " done" : ""), { style: boxStyle(cm.box) }, [
+        h("img", "es-pkl-mimg", { src: C.assetBase + cm.machine, alt: cm.machineAlt || "", style: boxStyle(cm.box) }),
+      ].concat(lamps, [state === "done" ? pieceImg("es-pkl-piece", boxStyle(cm.pieceBox)) : null]));
+      var right = h("div", "es-pkl-right", null, [
+        machine,
+        h("span", "es-pkl-count", { text: F.onCount(n) }),
+        h("button", "es-primary es-pkl-send", { type: "button", disabled: s.solved ? "" : null, on: { click: function () { pkSend(id); } } }, F.sendBtn),
+      ]);
+      var msgKids, msgCls = "es-pkl-msg";
+      if (state === "done") { msgCls += " green"; msgKids = [h("div", null, { text: cm.done })]; }
+      else if (state === "wrong") {
+        msgCls += " orange";
+        msgKids = [h("div", null, { text: typeof cm.wrong === "function" ? cm.wrong(n) : cm.wrong })];
+        if (s.tries >= 2) msgKids.push(h("div", "es-cover-help2", { text: cm.help2 }));
+      } else msgKids = [h("div", null, { text: cm.start })];
+      return h("div", "es-ebody es-pklists", null, [
+        h("div", "es-pkl-top", null, [panel, right]),
+        h("div", msgCls, null, msgKids),
+      ]);
+    }
+
     // ---------- sequence: 장면마다 이름표 끼우기 (예: 자율 주행 자동차) ----------
     function sqScenes(id) { return C[id].scenes; }
     function sqArrived(id) { return st[id].step >= sqScenes(id).length; }
@@ -763,7 +869,7 @@
       // 구역(zones): 지금 구역은 밝게, 지난 구역 흰 막 45%, 남은 구역 25% + 지금 구역 노란 점선 테두리
       if (S.zones) {
         var arrivedZ = sqArrived(id);
-        S.zones.forEach(function (z, i) {
+        if (S.zoneDim !== false) S.zones.forEach(function (z, i) {
           var op = (arrivedZ || i === s.step) ? 0 : (i < s.step ? 0.45 : 0.25);
           scene.append(h("div", "es-sc-dim", { "aria-hidden": "true", style: "left:" + z.x + "px;width:" + z.w + "px;opacity:" + op }));
         });
@@ -774,6 +880,8 @@
             style: "left:" + rx + "px;width:" + rw + "px;top:" + (ring.top != null ? ring.top : 30) + "px;height:" + (ring.h != null ? ring.h : 316) + "px" }));
         }
       }
+      // 세트가 장면마다 그리는 것 (S.build(step, arrived, ctx) → 요소 목록)
+      if (S.build) [].concat(S.build(s.step, sqArrived(id), hookCtx()) || []).forEach(function (n) { if (n) scene.append(n); });
       // 그림 위 글자 (늘 보임)
       (S.labels || []).forEach(function (lb) { scene.append(h("div", lb.cls, { text: lb.text, style: lb.style || null })); });
       // 장면별 표시 (예: 아이 위 빨간 "!")
@@ -913,6 +1021,7 @@
           h("img", "es-door-keeper", { src: A + keeperFace(), alt: ALT.keeperDoor }),
         ]);
       }
+      if (DL.kind === "safe") return safeGraphic(DL, open);
       var H = DL.hole, half = H.w / 2, shift = DL.leafShift != null ? DL.leafShift : half;
       var leafStyle = "width:" + half + "px;height:" + H.h + "px;--es-leaf:" + shift + "px";
       var hole = h("div", "es-door-hole", { style: "left:" + H.left + "px;top:" + H.top + "px;width:" + H.w + "px;height:" + H.h + "px" + (H.radius ? ";border-radius:" + H.radius + "px " + H.radius + "px 0 0" : "") }, [
@@ -927,6 +1036,19 @@
         h("img", "es-door-frame", { src: A + asset("doorFrame", "door-frame.png"), alt: "", style: boxStyle(F) }),
         SG ? h("div", "es-door-sign", { text: C.door.sign, style: pos(SG) + ";width:" + SG.w + "px;height:" + SG.h + "px" + (SG.size ? ";font-size:" + SG.size + "px" : "") }) : null,
         h("img", "es-door-keeper body", { src: A + keeperFace(), alt: keeperAlt(ALT.keeperDoor), style: boxStyle(K) }),
+      ]);
+    }
+    // 금고 문 (DL.kind:"safe"): 몸통 그림 위에 문짝 그림을 겹치고, 열리면 문짝이 왼쪽 경첩으로 돌아감
+    //  DL = { kind:'safe', body:{left,top,w,h}, keeper:{left,top,w}, plate:{text, style} }
+    function safeGraphic(DL, open) {
+      return h("div", "es-door-left es-safe", null, [
+        h("div", "es-door-band"),
+        h("img", "es-safe-body", { src: A + asset("safeBody", ""), alt: open ? (ALT.safeOpen || "") : "", style: boxStyle(DL.body) }),
+        h("div", "es-safe-door" + (open ? " open" : ""), { style: boxStyle(DL.body) }, [
+          h("img", null, { src: A + asset("safeDoor", ""), alt: open ? "" : (ALT.safeClosed || "") }),
+        ]),
+        h("img", "es-door-keeper body", { src: A + keeperFace(), alt: keeperAlt(ALT.keeperDoor), style: boxStyle(DL.keeper) }),
+        DL.plate ? h("div", "es-lb es-plate", { text: DL.plate.text, style: DL.plate.style }) : null,
       ]);
     }
     function doorRight(D) {
@@ -1018,7 +1140,111 @@
           p.back.lines.map(function (ln) { return h("div", "es-pass-backline", null, [h("b", null, { text: ln.b }), ln.t]); })));
         return h("div", "es-door-step es-door-end", null, [h("div", "es-pass-row", null, [pass, back]), next]);
       }
+      // 정리 질문이 있으면 인증서 옆에 '배운 것 정리하기' (다음에 할 일은 정리 끝 화면으로)
+      if (C.review) {
+        var R = C.review;
+        var go2 = h("div", "es-rv-cta", null, [
+          h("div", "es-rv-cta-head", { text: R.ctaHead }),
+          h("div", "es-rv-cta-sub", { text: R.ctaSub }),
+          h("button", "es-primary es-rv-cta-btn", { type: "button", on: { click: function () { go("review"); } } }, R.ctaBtn),
+        ]);
+        return h("div", "es-door-step es-door-end", null, [h("div", "es-pass-row", null, [pass, go2])]);
+      }
       return h("div", "es-door-step es-door-end", null, [pass, next]);
+    }
+
+    // ---------- 배운 것 정리하기 (C.review, 탈출 게임 공통 틀 2026-12-14) ----------
+    //  C.review = { questions:[{prompt, short, data, answer, opts:[{t, e, look, hl}]}], ... 글 }
+    //  틀린 보기를 고르면 그 보기 아래에 '이 보기가 아닌 까닭' + 다시 볼 곳. 벌 없이 다시 고름
+    function rv() { if (!st.review) st.review = freshReview(); return st.review; }
+    function rvPick(i) {
+      var R = C.review, r = rv(), q = R.questions[r.q];
+      if (r.ok[r.q]) return;
+      if (r.tried[r.q].indexOf(i) < 0) r.tried[r.q].push(i);
+      r.last = i;
+      if (i === q.answer) r.ok[r.q] = true;
+      render(); emit();
+    }
+    function rvMove(d) {
+      var r = rv(), n = C.review.questions.length;
+      r.q = Math.max(0, Math.min(n - 1, r.q + d)); r.last = null;
+      render(); save();
+    }
+    function reviewBody() {
+      var R = C.review, r = rv(), q = R.questions[r.q], solved = r.ok[r.q] || false;
+      var dots = R.questions.map(function (_, i) {
+        return h("span", "es-rv-dot" + (r.ok[i] ? " ok" : "") + (i === r.q ? " cur" : ""), { "aria-hidden": "true" });
+      });
+      var top = h("div", "es-rv-top", null, [
+        h("span", "es-rv-no", { text: R.qLabel(r.q + 1, R.questions.length) }),
+        h("span", "es-rv-dots", null, dots),
+        h("span", "es-rv-note", { text: R.note }),
+      ]);
+      var kids = [top, h("div", "es-rv-prompt", { text: q.prompt })];
+      // 자료(리스트 두 줄). 고른 보기의 hl 칸을 표시
+      if (q.data) {
+        var lastOpt = r.last != null ? q.opts[r.last] : null;
+        var hl = lastOpt ? (lastOpt.hl || []) : [];
+        var hc = r.last === q.answer ? "green" : "orange";
+        kids.push(h("div", "es-rv-data", null, q.data.rows.map(function (row) {
+          return listRow({ name: row.name, cap: row.cap, vals: row.vals, scale: .66, hl: hl, hlColor: hc });
+        })));
+      }
+      var opts = q.opts.map(function (o, i) {
+        var right = i === q.answer, tried = r.tried[r.q].indexOf(i) >= 0;
+        var cls = "es-rv-op", tag = null;
+        if ((tried && right) || (shownAnswers && right)) { cls += " right"; tag = shownAnswers && !tried ? C.answers.tag : R.rightTag; }
+        else if (tried) { cls += " wrong"; tag = R.againTag; }
+        var show = shownAnswers || (tried && (r.last === i || right));
+        var box = show ? h("div", "es-rv-ex" + (right ? " right" : ""), null, [
+          h("div", "es-rv-exhead", { text: right ? R.rightHead : R.wrongHead }),
+          h("div", "es-rv-extxt", { text: o.e }),
+          !right && o.look ? h("span", "es-rv-look", { text: R.lookLabel + " · " + o.look }) : null,
+        ]) : null;
+        return h("div", "es-rv-oprow", null, [
+          h("button", cls, { type: "button", disabled: solved && !shownAnswers ? "" : null, on: { click: function () { rvPick(i); } } }, [
+            h("span", "es-rv-ring"), h("span", "es-rv-optxt", { text: o.t }), tag ? h("span", "es-rv-tag", { text: tag }) : null,
+          ]),
+          box,
+        ]);
+      });
+      kids.push(h("div", "es-rv-opts", null, opts));
+      var last = r.q === R.questions.length - 1;
+      var foot = h("div", "es-rv-foot", null, [
+        h("button", "es-ghost", { type: "button", disabled: r.q === 0 ? "" : null, on: { click: function () { rvMove(-1); } } }, R.prevBtn),
+        h("span", null, { style: "flex:1" }),
+        (solved || shownAnswers) && !last ? h("button", "es-primary", { type: "button", on: { click: function () { rvMove(1); } } }, R.nextBtn) : null,
+        (solved || shownAnswers) && last ? h("button", "es-primary", { type: "button", on: { click: function () { go("reviewEnd"); } } }, R.endBtn) : null,
+        !solved && !shownAnswers ? h("span", "es-rv-hint", { text: R.pickHint }) : null,
+      ]);
+      return h("div", "es-ebody es-review", null, [h("div", "es-rv-main", null, kids), foot]);
+    }
+    function reviewEndBody() {
+      var R = C.review, r = rv(), E = R.end;
+      // 한 번 이상 틀렸다가 맞힌 질문
+      var again = R.questions.map(function (q, i) { return { q: q, i: i, wrong: r.tried[i].some(function (t) { return t !== q.answer; }) }; })
+        .filter(function (x) { return x.wrong; });
+      var left = h("div", "es-rve-left", null, [
+        h("div", "es-rve-keeper", null, [
+          h("img", null, { src: A + C.assets.keeperPraise, alt: ALT.keeperPraise || "" }),
+          E.plate ? h("span", "es-lb es-plate", { text: E.plate.text, style: E.plate.style }) : null,
+        ]),
+        makeBubble("es-rve-bubble", E.say),
+      ]);
+      var right = h("div", "es-rve-right", null, [
+        h("div", "es-rve-card", null, [h("div", "es-rve-head", { text: E.learnedTitle })].concat(E.learned.map(function (ln) {
+          return h("div", "es-rve-ln", null, [h("span", "es-rve-ck", { text: "✓" }), h("span", null, null, [hlFrag(ln)])]);
+        }))),
+        h("div", "es-rve-again", null, [
+          h("b", null, { text: E.againTitle }),
+          h("span", null, { text: again.length ? again.map(function (x) { return (x.i + 1) + "번 " + x.q.short; }).join(" · ") + E.againTail : E.againNone }),
+        ]),
+        h("div", "es-nextbox", null, [
+          h("div", "es-nextbox-head", { text: C.door.next.title }),
+          h("div", "es-nextbox-text", { text: C.door.next.text }),
+        ]),
+      ]);
+      return h("div", "es-ebody es-review-end", null, [left, right]);
     }
 
     // ---------- 도움말 창 ----------
@@ -1036,11 +1262,13 @@
           if (x.wrong.q2 > 0) hints.push(E.q2.wrong);
           if (x.wrong.q2 >= 2) hints.push(E.q2.help2);
         } else if (k === "pick") {
-          if (x.tries > 0) hints.push(E.cover.wrong);
+          if (x.tries > 0) hints.push(typeof E.cover.wrong === "function" ? E.cover.wrong(pkOnCount(v)) : E.cover.wrong);
           if (x.tries >= 2) hints.push(E.cover.help2);
         } else if (k === "sequence") {
           if (!sqArrived(v) && x.wrongAt[x.step] > 0) hints.push(E.wrong);
         }
+      } else if (v === "review" || v === "reviewEnd") {
+        inst = C.review.helpInst;
       } else if (v === "door") {
         var ds = doorStep();
         inst = ds === 3 ? C.door.helpInst.open : ds === 2 ? C.door.helpInst.last : C.door.helpInst.blank;
@@ -1090,6 +1318,8 @@
         if (k === "sequence") return sequenceBody(st.view);
       }
       if (st.view === "door") return doorBody();
+      if (st.view === "review" && C.review) return reviewBody();
+      if (st.view === "reviewEnd" && C.review) return reviewEndBody();
       return stubBody();
     }
 
