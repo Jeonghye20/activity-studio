@@ -67,9 +67,13 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       ]);
     }));
   }
+  // 보관함 나: 이름 하나 + 번호 칸. 10칸이면 6~10번 칸을 다음 줄에 이어 붙임
   function listBox(card, x) {
-    var ten = card.vals.length > 5;
-    return x.listRow({ name: "선택", vals: card.vals, scale: ten ? 0.43 : 0.7 });
+    if (card.vals.length <= 5) return x.listRow({ name: "선택", vals: card.vals, scale: 0.74 });
+    return x.h("div", "ox-list2", null, [
+      x.listRow({ name: "선택", vals: card.vals.slice(0, 5), scale: 0.66 }),
+      x.listRow({ name: "", cont: true, start: 5, vals: card.vals.slice(5), scale: 0.66 }),
+    ]);
   }
 
   window.ESCAPE_CONTENTS.oxquiz = {
@@ -142,14 +146,14 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       inst: "퀴즈 카드를 바꿔 가며 두 보관함에 [[같은 카드]]를 넣어 보자.",
       cardTitle: "퀴즈 카드",
       cardJoin: " · ",
-      oftenLabel: "저장할 답",
+      oftenLabel: "OX 퀴즈",
       searchedTag: "✓ 넣기 완료",
       searchBtn: "답 넣기",
       query: null,
       slot: false,
       cards: [
-        { name: "카드 하나", face: "quiz-card.png", fields: "◯× 문제 5개", vals: [O, O, X, O, X] },
-        { name: "카드 둘", face: "quiz-card.png", fields: "◯× 문제 10개", vals: [O, O, X, O, X, X, O, O, X, O] },
+        { name: "카드 하나", face: "quiz-card.png", fields: "5문제의 답", vals: [O, O, X, O, X] },
+        { name: "카드 둘", face: "quiz-card.png", fields: "10문제의 답", vals: [O, O, X, O, X, X, O, O, X, O] },
       ],
       booths: [
         { key: "ga", panel: true, plate: "보관함 가", note: "칸마다 이름이 따로 붙어 있습니다.",
@@ -159,7 +163,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
           build: listBox,
           head: function (card) { return "이름은 하나, 항목 " + card.vals.length + "개를 저장했습니다."; } },
       ],
-      beforeSearch: ["답 넣기를 누르면", "보관함에 답이 들어갑니다."],
+      beforeSearch: ["카드를 고르고 [답 넣기]를 누르면", "카드에 적힌 답이 보관함에 들어갑니다."],
       locked: function (remain) { return "카드 두 장을 모두 넣어 보면 질문이 열립니다. 남은 카드: " + remain; },
       remainWords: ["", "한 장", "두 장"],
       q1: {

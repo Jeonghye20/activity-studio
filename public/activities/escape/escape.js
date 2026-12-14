@@ -425,7 +425,7 @@
     // ---------- 세트 그림 함수에 넘기는 도구 ----------
     function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow }; }
     // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 꽂힌 카드). C.listImg = { head, cell }
-    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green' }
+    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green', start(번호 시작, 0부터), cont(이어지는 줄: 이름판 자리 비움) }
     function listRow(o) {
       var k = o.scale || 1, LI = C.listImg || {};
       var cw = Math.round(90 * k), ch = Math.round(79 * k), hw = Math.round(88 * k);
@@ -433,14 +433,14 @@
       var cells = o.vals.map(function (v, i) {
         var hl = (o.hl || []).indexOf(i) >= 0;
         return h("span", "es-lr-cell" + (hl ? " hl " + (o.hlColor || "orange") : ""), { style: "width:" + cw + "px;height:" + (ch + peek) + "px" }, [
-          h("span", "es-lr-card" + (v === "×" ? " x" : ""), { text: v, style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px;font-size:" + Math.max(v === "×" ? 15 : 11, Math.round((v === "×" ? 30 : 21) * k)) + "px" }),
+          h("span", "es-lr-card" + (v === "×" ? " x" : ""), { text: v, style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px;font-size:" + Math.max(v === "×" ? 15 : 11, Math.round((v === "×" ? 34 : 21) * k)) + "px" }),
           h("img", null, { src: (C.assetBase || A) + LI.cell, alt: "", style: "width:" + cw + "px;height:" + ch + "px" }),
-          h("span", "es-lr-no", { text: String(i + 1), style: "font-size:" + Math.round(14 * Math.max(k, .85)) + "px;bottom:" + Math.round(6 * k) + "px" }),
+          h("span", "es-lr-no", { text: String(i + 1 + (o.start || 0)), style: "font-size:" + Math.round(14 * Math.max(k, .85)) + "px;bottom:" + Math.round(6 * k) + "px" }),
         ]);
       });
       return h("div", "es-lr", null, [
         o.cap != null ? h("span", "es-lr-cap", { html: o.cap, style: "width:" + Math.round(104 * Math.max(k, .85)) + "px;padding-bottom:" + Math.round(22 * k) + "px" }) : null,
-        h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
+        o.cont ? h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px", "aria-hidden": "true" }) : h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
           h("img", null, { src: (C.assetBase || A) + LI.head, alt: "", style: "width:" + hw + "px;height:" + ch + "px" }),
           h("span", "es-lr-name", { text: o.name, style: "font-size:" + Math.round(17 * Math.max(k, .8)) + "px;top:" + Math.round(12 * k) + "px" }),
         ]),
