@@ -63,15 +63,15 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       return h("span", "ox-vb", null, [
         h("span", "ox-cd" + (v === X ? " x" : ""), { text: v }),
         h("img", null, { src: A + "box-var.png", alt: "" }),
-        h("span", "ox-vn", { text: "선택" + (i + 1) }),
+        h("span", "ox-vn", { text: "기록" + (i + 1) }),
       ]);
     }));
   }
   // 보관함 나: 이름 하나 + 번호 칸. 10칸이면 6~10번 칸을 다음 줄에 이어 붙임
   function listBox(card, x) {
-    if (card.vals.length <= 5) return x.listRow({ name: "선택", vals: card.vals, scale: 0.74 });
+    if (card.vals.length <= 5) return x.listRow({ name: "기록", vals: card.vals, scale: 0.74 });
     return x.h("div", "ox-list2", null, [
-      x.listRow({ name: "선택", vals: card.vals.slice(0, 5), scale: 0.66 }),
+      x.listRow({ name: "기록", vals: card.vals.slice(0, 5), scale: 0.66 }),
       x.listRow({ name: "", cont: true, start: 5, vals: card.vals.slice(5), scale: 0.66 }),
     ]);
   }
@@ -158,10 +158,10 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       booths: [
         { key: "ga", panel: true, plate: "보관함 가", note: "칸마다 이름이 따로 붙어 있습니다.",
           build: varBoxes,
-          head: function (card) { return "이름 " + card.vals.length + "개를 만들었습니다."; } },
+          head: function (card) { return "변수 " + card.vals.length + "개: 기록1 ~ 기록" + card.vals.length; } },
         { key: "na", panel: true, plate: "보관함 나", note: "이름 하나에 번호 칸이 이어집니다.",
           build: listBox,
-          head: function (card) { return "이름은 하나, 항목 " + card.vals.length + "개를 저장했습니다."; } },
+          head: function (card) { return "리스트 1개: 기록 · 항목 " + card.vals.length + "개"; } },
       ],
       beforeSearch: ["카드를 고르고 [답 넣기]를 누르면", "카드에 적힌 답이 보관함에 들어갑니다."],
       locked: function (remain) { return "카드 두 장을 모두 넣어 보면 질문이 열립니다. 남은 카드: " + remain; },
@@ -171,7 +171,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
         choices: ["보관함 가", "보관함 나"],
         answer: 1,
         wrong: "보관함마다 이름이 몇 개 붙었는지 세어 보자.",
-        help2: "보관함 나는 문제가 늘어도 이름 '선택' 하나에 번호 칸만 늘었습니다.",
+        help2: "보관함 나는 문제가 늘어도 이름 '기록' 하나에 번호 칸만 늘었습니다.",
       },
       q2: {
         prompt: "보관함 가의 칸 하나에는 자료를 몇 개 저장합니까?",
@@ -222,7 +222,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
         lead: "같은 번호끼리 두 리스트를 견주어, 답이 같으면 [[맞힘]]을 누르자.",
         rows: [
           { key: "a", name: "정답", cap: "문제의 답" },
-          { key: "s", name: "선택", cap: "민서가<br>고른 답" },
+          { key: "s", name: "기록", cap: "민서가<br>고른 답" },
         ],
       },
       switchOff: "맞힘",
@@ -244,7 +244,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
         pieceBox: { left: 88, top: 116, w: 64 },
         start: "채점 기계 서랍 안에 금고 열쇠 조각이 있습니다. [맞힘]을 하나 누를 때마다 점수등이 하나 켜집니다. 점수를 맞게 세고 [점수 확인]을 누르면 서랍이 열립니다.",
         wrong: function (n) { return "서랍이 열리지 않습니다. 지금 점수는 " + n + "점입니다. 1번부터 5번까지 같은 번호끼리 하나씩 다시 견주어 보자."; },
-        help2: "정답과 선택이 둘 다 ◯이거나 둘 다 ×인 번호만 맞힌 문제입니다.",
+        help2: "정답과 기록이 둘 다 ◯이거나 둘 다 ×인 번호만 맞힌 문제입니다.",
         done: "3점이 맞습니다. 서랍이 열리고 금고 열쇠 조각이 나왔습니다.",
       },
     },
@@ -273,7 +273,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       keeperSay: {
         blank: "조각 세 개를 다 모았구나. 금고 열쇠에 적힌 문장을 완성해 줘.",
         last: "마지막 질문이야. 나는 다섯 문제의 답을 몇 개의 이름으로 저장했을까?",
-        open: "맞아, 다섯 문제의 답을 리스트 '선택' 하나에 저장했어. 이름은 하나야. 축하해!",
+        open: "맞아, 다섯 문제의 답을 리스트 '기록' 하나에 저장했어. 이름은 하나야. 축하해!",
       },
       lastQ: {
         prompt: "진행자 하랑은 다섯 문제의 답을 몇 개의 이름으로 저장했습니까?",
@@ -319,7 +319,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       questions: [
         { prompt: "리스트는 무엇입니까?", short: "리스트의 뜻", answer: 1, opts: [
           { t: "하나의 자료만 저장할 수 있는 저장 장소", e: "하나의 자료만 저장하는 것은 변수입니다. 보관함 가의 칸 하나에 답이 하나씩만 들어갔던 것을 떠올려 보자.", look: "답안 보관함" },
-          { t: "변수를 여러 개 모아 놓은 것으로, 하나의 이름으로 여러 개의 자료를 저장하는 저장 장소", e: "리스트 '선택' 하나에 다섯 문제의 답을 모두 저장했습니다." },
+          { t: "변수를 여러 개 모아 놓은 것으로, 하나의 이름으로 여러 개의 자료를 저장하는 저장 장소", e: "리스트 '기록' 하나에 다섯 문제의 답을 모두 저장했습니다." },
           { t: "명령어를 처리 순서대로 모아 놓은 것", e: "명령어를 처리 순서대로 모아 놓은 것은 프로그램입니다. 리스트는 자료를 저장하는 곳입니다." } ] },
         { prompt: "◯× 문제가 5개에서 10개로 늘었습니다. 답을 저장하는 알맞은 방법은 무엇입니까?", short: "문제가 늘 때", answer: 1, opts: [
           { t: "변수를 10개 만든다.", e: "변수는 하나의 자료만 저장하므로 문제가 늘 때마다 이름을 새로 만들어야 합니다. 보관함 가에 10문제 카드를 넣었을 때를 떠올려 보자.", look: "답안 보관함" },
@@ -328,15 +328,15 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
           { t: "추가", e: "추가는 새 항목을 넣는 작업입니다. 책이 없어졌으니 항목을 빼야 합니다.", look: "상품 책장" },
           { t: "삭제", e: "없어진 책은 리스트에서 그 항목을 삭제합니다. 삭제하면 뒤의 항목이 한 칸씩 앞으로 옵니다." },
           { t: "수정", e: "수정은 잘못 들어간 값을 바르게 바꾸는 작업입니다. '수학 탐정단 1권'을 '2권'으로 고친 장면이 수정이었습니다.", look: "상품 책장" } ] },
-        { prompt: "다른 참가자 준호의 답안입니다. 같은 번호끼리 정답과 선택을 견주면 준호의 점수는 몇 점입니까?", short: "점수 세기", answer: 1,
+        { prompt: "다른 참가자 준호의 답안입니다. 같은 번호끼리 정답과 기록을 견주면 준호의 점수는 몇 점입니까?", short: "점수 세기", answer: 1,
           data: { rows: [
             { name: "정답", cap: "문제의 답", vals: [O, X, X, O, O] },
-            { name: "선택", cap: "준호가<br>고른 답", vals: [O, O, X, O, X] },
+            { name: "기록", cap: "준호가<br>고른 답", vals: [O, O, X, O, X] },
           ] },
           opts: [
-            { t: "2점", e: "4번을 빠뜨렸습니다. 4번은 정답도 ◯, 선택도 ◯라서 맞힌 문제입니다.", look: "채점 기계", hl: [3] },
+            { t: "2점", e: "4번을 빠뜨렸습니다. 4번은 정답도 ◯, 기록도 ◯라서 맞힌 문제입니다.", look: "채점 기계", hl: [3] },
             { t: "3점", e: "1번, 3번, 4번이 같아서 3점입니다. 채점 기계에서 같은 번호끼리 견주고, 맞힐 때마다 점수를 1점씩 올린 방법과 같습니다.", hl: [0, 2, 3] },
-            { t: "5점", e: "문제 수를 모두 센 것입니다. 점수는 정답과 선택이 같은 번호만 셉니다. 2번과 5번은 서로 다릅니다.", look: "채점 기계", hl: [1, 4] } ] },
+            { t: "5점", e: "문제 수를 모두 센 것입니다. 점수는 정답과 기록이 같은 번호만 셉니다. 2번과 5번은 서로 다릅니다.", look: "채점 기계", hl: [1, 4] } ] },
       ],
       end: {
         say: "질문 네 개를 모두 풀었어. 오늘 배운 것을 한 번 더 읽어 봐.",
@@ -345,7 +345,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
         learned: [
           "[[변수]]는 하나의 자료만 저장할 수 있기 때문에 여러 개의 자료를 저장해야 할 때에는 [[리스트]]를 이용한다.",
           "리스트는 변수를 여러 개 모아 놓은 것으로, 하나의 이름으로 여러 개의 자료를 저장한다. 항목을 추가 · 삭제 · 수정할 수 있다.",
-          "정답 리스트와 선택 리스트를 같은 번호끼리 견주어, 같을 때마다 점수를 1씩 늘리면 점수를 확인할 수 있다.",
+          "정답 리스트와 기록 리스트를 같은 번호끼리 견주어, 같을 때마다 점수를 1씩 늘리면 점수를 확인할 수 있다.",
         ],
         againTitle: "다시 생각해 본 질문",
         againTail: " · 한 번 더 골라서 맞혔습니다.",
