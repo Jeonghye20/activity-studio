@@ -482,19 +482,18 @@
       var K = C[id], s = st[id], def = K[q];
       s[q] = i;
       if (i !== def.answer) { s.wrong[q] += 1; }
-      else if (q === "q2" && s.q1 === K.q1.answer) { foundNow(id); }
+      else if (s.q1 === K.q1.answer && s.q2 === K.q2.answer) { foundNow(id); }   // 두 질문을 다 맞히면 (순서 상관없음)
       render(); emit();
     }
 
     function compareBody(id) {
       var K = C[id];
-      var body = h("div", "es-ebody es-kiosk");
-      // 위: 카드 열 + 장치 두 대
-      body.append(h("div", "es-kiosk-top", null, [
-        cmpCardCol(id, K),
-        cmpBooth(id, K, 0),
-        cmpBooth(id, K, 1),
-      ]));
+      var stack = K.layout === "stack";
+      var body = h("div", "es-ebody es-kiosk" + (stack ? " stack" : ""));
+      // 위: 카드 열 + 장치 두 대 (K.layout:'stack' 이면 장치 두 대를 위아래로)
+      body.append(h("div", "es-kiosk-top", null, stack
+        ? [cmpCardCol(id, K), h("div", "es-bstack", null, [cmpBooth(id, K, 0), cmpBooth(id, K, 1)])]
+        : [cmpCardCol(id, K), cmpBooth(id, K, 0), cmpBooth(id, K, 1)]));
       // 아래: 질문
       body.append(cmpQuestions(id, K));
       return body;
@@ -532,16 +531,18 @@
       var card = K.cards[s.card];
       // booth.build(card, ctx, cardIndex) → 결과 화면을 세트가 그림. booth.panel 이면 장치 그림 없이 이름판 + 결과 칸
       if (booth.panel) {
+        // stack 배치: 결과 글을 제목 줄 오른쪽 끝에 두고, 그림은 그 아래 가운데
+        var stackL = K.layout === "stack";
+        var msg = s.shown && booth.head ? h("span", "es-bp-msg", { text: val(booth.head, card) }) : null;
         var inner = !s.shown
           ? h("div", "es-booth-pre", null, K.beforeSearch.map(function (t) { return h("div", null, { text: t }); }))
-          : h("div", "es-bp-res", null, [
-              booth.build ? booth.build(card, hookCtx(), s.card) : null,
-              booth.head ? h("div", "es-bp-msg", { text: val(booth.head, card) }) : null,
-            ]);
+          : h("div", "es-bp-res", null, [booth.build ? booth.build(card, hookCtx(), s.card) : null, stackL ? null : msg]);
         return h("div", "es-booth es-booth-panel", null, [
           h("div", "es-bp-title", null, [
             h("span", "es-bp-plate", { text: booth.plate }),
             booth.note ? h("span", "es-bp-note", { text: booth.note }) : null,
+            stackL ? h("span", "es-bp-sp") : null,
+            stackL ? msg : null,
           ]),
           inner,
         ]);
@@ -605,9 +606,15 @@
           h("div", "es-q-locked", null, [svg(lockIcon()), h("span", null, { text: K.locked(K.remainWords[remain]) })]),
         ]);
       }
-      var cols = [cmpQuestion(id, K, "q1")];
-      if (s.q1 === K.q1.answer || openForAns) cols.push(cmpQuestion(id, K, "q2"));
-      var kids = [h("div", "es-q-cols", null, cols)];
+      var kids;
+      if (K.layout === "stack") {
+        // 질문 두 줄: 번호 · 질문(아래에 틀림 글) · 보기 두 개. 두 질문을 함께 보여 줌
+        kids = [h("div", "es-q-rows", null, [cmpQuestion(id, K, "q1", 1), cmpQuestion(id, K, "q2", 2)])];
+      } else {
+        var cols = [cmpQuestion(id, K, "q1")];
+        if (s.q1 === K.q1.answer || openForAns) cols.push(cmpQuestion(id, K, "q2"));
+        kids = [h("div", "es-q-cols", null, cols)];
+      }
       if (cmpSolved(id)) {
         kids.push(h("div", "es-q-found", null, [
           pieceImg("es-q-piece"),
@@ -616,7 +623,7 @@
       }
       return h("div", "es-kiosk-q", null, kids);
     }
-    function cmpQuestion(id, K, q) {
+    function cmpQuestion(id, K, q, num) {
       var def = K[q];
       var picked = st[id][q];
       var correct = picked === def.answer;
@@ -631,13 +638,21 @@
           shownAnswers && i === def.answer ? h("span", "es-ans-tag", { text: "✓ 정답" }) : null,
         ]);
       });
-      kids.push(h("div", "es-choices", null, choices));
+      var notes = [];
       // 틀림 글 / 2단계 도움말
       if (picked != null && !correct) {
-        kids.push(h("div", "es-q-wrong", { text: def.wrong }));
-        if (st[id].wrong[q] >= 2) kids.push(h("div", "es-q-help2", { text: def.help2 }));
+        notes.push(h("div", "es-q-wrong", { text: def.wrong }));
+        if (st[id].wrong[q] >= 2) notes.push(h("div", "es-q-help2", { text: def.help2 }));
       }
-      return h("div", "es-qblock", null, kids);
+      if (num) {   // 한 줄 모양 (stack)
+        return h("div", "es-qrow", null, [
+          h("span", "es-q-num", { text: String(num) }),
+          h("div", "es-qrow-text", null, kids.concat(notes)),
+          h("div", "es-choices", null, choices),
+        ]);
+      }
+      kids.push(h("div", "es-choices", null, choices));
+      return h("div", "es-qblock", null, kids.concat(notes));
     }
 
     // ---------- pick: 맞는 것만 골라 켜기 (예: 선풍기 진열대) ----------

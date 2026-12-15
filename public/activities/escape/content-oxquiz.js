@@ -58,22 +58,18 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
 
   // ---------- 답안 보관함: 보관함 가(변수 상자) ----------
   function varBoxes(card, x) {
-    var h = x.h, A = x.A, ten = card.vals.length > 5;
-    return h("div", "ox-vars" + (ten ? " ten" : ""), null, card.vals.map(function (v, i) {
+    var h = x.h, A = x.A;
+    return h("div", "ox-vars", null, card.vals.map(function (v, i) {
       return h("span", "ox-vb", null, [
-        h("span", "ox-cd", null, [x.mark(v, ten ? 28 : 36)]),
+        h("span", "ox-cd", null, [x.mark(v, 36)]),
         h("img", null, { src: A + "box-var.png", alt: "" }),
         h("span", "ox-vn", { text: "기록" + (i + 1) }),
       ]);
     }));
   }
-  // 보관함 나: 이름 하나 + 번호 칸. 10칸이면 6~10번 칸을 다음 줄에 이어 붙임
+  // 보관함 나: 이름 하나 + 번호 칸 (10칸도 한 줄)
   function listBox(card, x) {
-    if (card.vals.length <= 5) return x.listRow({ name: "기록", vals: card.vals, scale: 0.74 });
-    return x.h("div", "ox-list2", null, [
-      x.listRow({ name: "기록", vals: card.vals.slice(0, 5), scale: 0.66 }),
-      x.listRow({ name: "", cont: true, start: 5, vals: card.vals.slice(5), scale: 0.66 }),
-    ]);
+    return x.listRow({ name: "기록", vals: card.vals, scale: 0.74 });
   }
 
   window.ESCAPE_CONTENTS.oxquiz = {
@@ -143,6 +139,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
     // ---------- 답안 보관함 (compare, 134쪽 변수와 리스트) ----------
     boxes: {
       kind: "compare",
+      layout: "stack",                // 보관함 가 · 나를 위아래로, 질문은 두 줄 (12/14 A2안)
       inst: "퀴즈 카드를 바꿔 가며 두 보관함에 [[같은 카드]]를 넣어 보자.",
       cardTitle: "퀴즈 카드",
       cardJoin: " · ",
