@@ -47,7 +47,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       if (b) out.push(h("img", "ox-book", { src: A + b.img, alt: "", style: "left:" + (cx - 32) + "px;top:" + (SHELF_TOP + 38) + "px;width:64px;height:94px" }));
       out.push(h("span", "ox-no", { text: String(i + 1), style: "left:" + (cx - 20) + "px;top:" + (SHELF_TOP + 145) + "px;height:21px;line-height:21px" }));
       var cls = "ox-tt" + (!b ? " dim" : (b.cls && ((key === "animal" && (arrived || step >= 1)) || key === "math2") ? " " + b.cls : ""));
-      out.push(h("span", cls, { text: b ? b.t : "비어 있음", style: "left:" + (cx - 52) + "px;top:" + (SHELF_TOP + 203) + "px" }));
+      out.push(h("span", cls, { text: b ? b.t : "비어 있음", style: "left:" + (cx - 44) + "px;top:" + (SHELF_TOP + 203) + "px" }));
     });
     if (!arrived) {
       var tc = SLOT_X[TARGET[step]];
@@ -186,7 +186,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       inst: "카트가 멈춘 곳마다 알맞은 [[리스트 작업 이름표]]를 붙여 보자.",
       sceneChip: function (n, total) { return "상황 " + n + "/" + total; },
       arriveChip: "도착",
-      guide: "이름표를 눌러 빛나는 칸에 붙입니다.",
+      guide: "알맞은 이름표를 누르면 '여기에 붙이기' 칸에 붙습니다.",
       wrong: "이름표가 떨어졌습니다. 책이 늘었는지, 없어졌는지, 이름이 바뀌었는지 살펴보자.",
       slotHere: "여기에 붙이기",
       labelOrder: ["수정", "추가", "삭제"],
