@@ -423,26 +423,39 @@
     function foundNow(id) { st.pieces[id] = true; justFound = true; }
 
     // ---------- 세트 그림 함수에 넘기는 도구 ----------
-    function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow }; }
+    function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow, mark: markEl }; }
     // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 꽂힌 카드). C.listImg = { head, cell }
-    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green' }
+    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green', start(번호 시작, 0부터), cont(이어지는 줄: 이름판 자리 비움) }
+    // ◯ · × 를 글자 대신 도형으로 (글꼴마다 크기가 달라지지 않게). sz = 칸 너비
+    function markEl(v, sz) {
+      var d = Math.round(sz * .62), t = Math.max(2, Math.round(sz * .12));
+      if (v === "◯") return h("span", "es-mk-o", { "aria-label": "◯", style: "width:" + d + "px;height:" + d + "px;border-width:" + t + "px" });
+      var bar = "left:" + Math.round((d - t) / 2) + "px;top:-" + Math.round(d * .12) + "px;width:" + t + "px;height:" + Math.round(d * 1.24) + "px;border-radius:" + t + "px";
+      return h("span", "es-mk-x", { "aria-label": "×", style: "width:" + d + "px;height:" + d + "px" }, [
+        h("span", null, { style: bar + ";transform:rotate(45deg)" }), h("span", null, { style: bar + ";transform:rotate(-45deg)" }),
+      ]);
+    }
+    // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 올린 카드). C.listImg = { head, cell }
+    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green', start(번호 시작, 0부터), cont(이어지는 줄: 이름판 자리 비움) }
+    //  카드는 칸 위에 통째로 올리고, 번호 · 이름은 그림 속 작은 판 위에 흰 판을 따로 그려 가운데 맞춤
     function listRow(o) {
       var k = o.scale || 1, LI = C.listImg || {};
       var cw = Math.round(90 * k), ch = Math.round(79 * k), hw = Math.round(88 * k);
-      var cdw = Math.max(18, Math.round(42 * k)), cdh = Math.max(19, Math.round(44 * k)), peek = Math.max(12, Math.round(27 * k));
+      var cdw = Math.max(18, Math.round(42 * k)), cdh = Math.max(19, Math.round(44 * k)), peek = cdh + Math.round(4 * k);
+      var nw = Math.max(24, Math.round(34 * k)), nh = Math.max(16, Math.round(20 * k));
       var cells = o.vals.map(function (v, i) {
         var hl = (o.hl || []).indexOf(i) >= 0;
         return h("span", "es-lr-cell" + (hl ? " hl " + (o.hlColor || "orange") : ""), { style: "width:" + cw + "px;height:" + (ch + peek) + "px" }, [
-          h("span", "es-lr-card" + (v === "×" ? " x" : ""), { text: v, style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px;font-size:" + Math.max(v === "×" ? 15 : 11, Math.round((v === "×" ? 30 : 21) * k)) + "px" }),
+          h("span", "es-lr-card", { style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px" }, [markEl(v, cdw)]),
           h("img", null, { src: (C.assetBase || A) + LI.cell, alt: "", style: "width:" + cw + "px;height:" + ch + "px" }),
-          h("span", "es-lr-no", { text: String(i + 1), style: "font-size:" + Math.round(14 * Math.max(k, .85)) + "px;bottom:" + Math.round(6 * k) + "px" }),
+          h("span", "es-lr-no", { text: String(i + 1 + (o.start || 0)), style: "left:" + Math.round((cw - nw) / 2) + "px;top:" + (peek + Math.round(.859 * ch) - Math.round(nh / 2)) + "px;width:" + nw + "px;height:" + nh + "px;font-size:" + Math.max(11, Math.round(13 * k)) + "px" }),
         ]);
       });
       return h("div", "es-lr", null, [
         o.cap != null ? h("span", "es-lr-cap", { html: o.cap, style: "width:" + Math.round(104 * Math.max(k, .85)) + "px;padding-bottom:" + Math.round(22 * k) + "px" }) : null,
-        h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
+        o.cont ? h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px", "aria-hidden": "true" }) : h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
           h("img", null, { src: (C.assetBase || A) + LI.head, alt: "", style: "width:" + hw + "px;height:" + ch + "px" }),
-          h("span", "es-lr-name", { text: o.name, style: "font-size:" + Math.round(17 * Math.max(k, .8)) + "px;top:" + Math.round(12 * k) + "px" }),
+          h("span", "es-lr-name", { text: o.name, style: "left:" + Math.round(hw * .08) + "px;top:" + Math.round(ch * .1) + "px;width:" + Math.round(hw * .84) + "px;height:" + Math.round(ch * .3) + "px;font-size:" + Math.max(13, Math.round(17 * k)) + "px" }),
         ]),
       ].concat(cells));
     }
@@ -469,19 +482,18 @@
       var K = C[id], s = st[id], def = K[q];
       s[q] = i;
       if (i !== def.answer) { s.wrong[q] += 1; }
-      else if (q === "q2" && s.q1 === K.q1.answer) { foundNow(id); }
+      else if (s.q1 === K.q1.answer && s.q2 === K.q2.answer) { foundNow(id); }   // 두 질문을 다 맞히면 (순서 상관없음)
       render(); emit();
     }
 
     function compareBody(id) {
       var K = C[id];
-      var body = h("div", "es-ebody es-kiosk");
-      // 위: 카드 열 + 장치 두 대
-      body.append(h("div", "es-kiosk-top", null, [
-        cmpCardCol(id, K),
-        cmpBooth(id, K, 0),
-        cmpBooth(id, K, 1),
-      ]));
+      var stack = K.layout === "stack";
+      var body = h("div", "es-ebody es-kiosk" + (stack ? " stack" : ""));
+      // 위: 카드 열 + 장치 두 대 (K.layout:'stack' 이면 장치 두 대를 위아래로)
+      body.append(h("div", "es-kiosk-top", null, stack
+        ? [cmpCardCol(id, K), h("div", "es-bstack", null, [cmpBooth(id, K, 0), cmpBooth(id, K, 1)])]
+        : [cmpCardCol(id, K), cmpBooth(id, K, 0), cmpBooth(id, K, 1)]));
       // 아래: 질문
       body.append(cmpQuestions(id, K));
       return body;
@@ -519,16 +531,18 @@
       var card = K.cards[s.card];
       // booth.build(card, ctx, cardIndex) → 결과 화면을 세트가 그림. booth.panel 이면 장치 그림 없이 이름판 + 결과 칸
       if (booth.panel) {
+        // stack 배치: 결과 글을 제목 줄 오른쪽 끝에 두고, 그림은 그 아래 가운데
+        var stackL = K.layout === "stack";
+        var msg = s.shown && booth.head ? h("span", "es-bp-msg", { text: val(booth.head, card) }) : null;
         var inner = !s.shown
           ? h("div", "es-booth-pre", null, K.beforeSearch.map(function (t) { return h("div", null, { text: t }); }))
-          : h("div", "es-bp-res", null, [
-              booth.build ? booth.build(card, hookCtx(), s.card) : null,
-              booth.head ? h("div", "es-bp-msg", { text: val(booth.head, card) }) : null,
-            ]);
+          : h("div", "es-bp-res", null, [booth.build ? booth.build(card, hookCtx(), s.card) : null, stackL ? null : msg]);
         return h("div", "es-booth es-booth-panel", null, [
           h("div", "es-bp-title", null, [
             h("span", "es-bp-plate", { text: booth.plate }),
             booth.note ? h("span", "es-bp-note", { text: booth.note }) : null,
+            stackL ? h("span", "es-bp-sp") : null,
+            stackL ? msg : null,
           ]),
           inner,
         ]);
@@ -592,9 +606,15 @@
           h("div", "es-q-locked", null, [svg(lockIcon()), h("span", null, { text: K.locked(K.remainWords[remain]) })]),
         ]);
       }
-      var cols = [cmpQuestion(id, K, "q1")];
-      if (s.q1 === K.q1.answer || openForAns) cols.push(cmpQuestion(id, K, "q2"));
-      var kids = [h("div", "es-q-cols", null, cols)];
+      var kids;
+      if (K.layout === "stack") {
+        // 질문 두 줄: 번호 · 질문(아래에 틀림 글) · 보기 두 개. 두 질문을 함께 보여 줌
+        kids = [h("div", "es-q-rows", null, [cmpQuestion(id, K, "q1", 1), cmpQuestion(id, K, "q2", 2)])];
+      } else {
+        var cols = [cmpQuestion(id, K, "q1")];
+        if (s.q1 === K.q1.answer || openForAns) cols.push(cmpQuestion(id, K, "q2"));
+        kids = [h("div", "es-q-cols", null, cols)];
+      }
       if (cmpSolved(id)) {
         kids.push(h("div", "es-q-found", null, [
           pieceImg("es-q-piece"),
@@ -603,7 +623,7 @@
       }
       return h("div", "es-kiosk-q", null, kids);
     }
-    function cmpQuestion(id, K, q) {
+    function cmpQuestion(id, K, q, num) {
       var def = K[q];
       var picked = st[id][q];
       var correct = picked === def.answer;
@@ -618,13 +638,21 @@
           shownAnswers && i === def.answer ? h("span", "es-ans-tag", { text: "✓ 정답" }) : null,
         ]);
       });
-      kids.push(h("div", "es-choices", null, choices));
+      var notes = [];
       // 틀림 글 / 2단계 도움말
       if (picked != null && !correct) {
-        kids.push(h("div", "es-q-wrong", { text: def.wrong }));
-        if (st[id].wrong[q] >= 2) kids.push(h("div", "es-q-help2", { text: def.help2 }));
+        notes.push(h("div", "es-q-wrong", { text: def.wrong }));
+        if (st[id].wrong[q] >= 2) notes.push(h("div", "es-q-help2", { text: def.help2 }));
       }
-      return h("div", "es-qblock", null, kids);
+      if (num) {   // 한 줄 모양 (stack)
+        return h("div", "es-qrow", null, [
+          h("span", "es-q-num", { text: String(num) }),
+          h("div", "es-qrow-text", null, kids.concat(notes)),
+          h("div", "es-choices", null, choices),
+        ]);
+      }
+      kids.push(h("div", "es-choices", null, choices));
+      return h("div", "es-qblock", null, kids.concat(notes));
     }
 
     // ---------- pick: 맞는 것만 골라 켜기 (예: 선풍기 진열대) ----------
@@ -800,16 +828,26 @@
         h("span", "es-pkl-count", { text: F.onCount(n) }),
         h("button", "es-primary es-pkl-send", { type: "button", disabled: s.solved ? "" : null, on: { click: function () { pkSend(id); } } }, F.sendBtn),
       ]);
-      var msgKids, msgCls = "es-pkl-msg";
-      if (state === "done") { msgCls += " green"; msgKids = [h("div", null, { text: cm.done })]; }
+      var msgKids, msgCls = "es-pkl-msg", face = C.assets.keeperDefault;
+      if (state === "done") { msgCls += " green"; face = C.assets.keeperPraise; msgKids = [h("div", null, { text: cm.done })]; }
       else if (state === "wrong") {
-        msgCls += " orange";
+        msgCls += " orange"; face = C.assets.keeperSurprise;
         msgKids = [h("div", null, { text: typeof cm.wrong === "function" ? cm.wrong(n) : cm.wrong })];
         if (s.tries >= 2) msgKids.push(h("div", "es-cover-help2", { text: cm.help2 }));
       } else msgKids = [h("div", null, { text: cm.start })];
+      // cm.host: 아래 띠에 안내 캐릭터 + 말풍선으로 안내 (빈 곳을 채우고, 상태에 따라 표정이 바뀜)
+      var msg = cm.host
+        ? h("div", msgCls + " host", null, [
+            h("span", "es-pkl-host", null, [
+              h("img", null, { src: A + face, alt: keeperAlt(ALT.keeperLobby) }),
+              cm.host.plate ? h("span", "es-lb es-plate", { text: cm.host.plate.text, style: cm.host.plate.style }) : null,
+            ]),
+            h("div", "es-pkl-say", { "aria-live": "polite" }, msgKids),
+          ])
+        : h("div", msgCls, null, msgKids);
       return h("div", "es-ebody es-pklists", null, [
         h("div", "es-pkl-top", null, [panel, right]),
-        h("div", msgCls, null, msgKids),
+        msg,
       ]);
     }
 
@@ -905,7 +943,7 @@
 
       // 장면 글 줄
       body.append(h("div", "es-scene-line", null, [
-        h("span", "es-scene-chip" + (sqArrived(id) ? " arrive" : ""), { text: sqArrived(id) ? CA.arriveChip : CA.sceneChip }),
+        h("span", "es-scene-chip" + (sqArrived(id) ? " arrive" : ""), { text: sqArrived(id) ? CA.arriveChip : (typeof CA.sceneChip === "function" ? CA.sceneChip(st[id].step + 1, CA.scenes.length) : CA.sceneChip) }),
         h("span", "es-scene-text", null, [sqTextFrag(id)]),
       ]));
 
