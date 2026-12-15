@@ -423,26 +423,39 @@
     function foundNow(id) { st.pieces[id] = true; justFound = true; }
 
     // ---------- 세트 그림 함수에 넘기는 도구 ----------
-    function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow }; }
+    function hookCtx() { return { h: h, A: C.assetBase || A, answers: shownAnswers, listRow: listRow, mark: markEl }; }
     // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 꽂힌 카드). C.listImg = { head, cell }
     //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green', start(번호 시작, 0부터), cont(이어지는 줄: 이름판 자리 비움) }
+    // ◯ · × 를 글자 대신 도형으로 (글꼴마다 크기가 달라지지 않게). sz = 칸 너비
+    function markEl(v, sz) {
+      var d = Math.round(sz * .62), t = Math.max(2, Math.round(sz * .12));
+      if (v === "◯") return h("span", "es-mk-o", { "aria-label": "◯", style: "width:" + d + "px;height:" + d + "px;border-width:" + t + "px" });
+      var bar = "left:" + Math.round((d - t) / 2) + "px;top:-" + Math.round(d * .12) + "px;width:" + t + "px;height:" + Math.round(d * 1.24) + "px;border-radius:" + t + "px";
+      return h("span", "es-mk-x", { "aria-label": "×", style: "width:" + d + "px;height:" + d + "px" }, [
+        h("span", null, { style: bar + ";transform:rotate(45deg)" }), h("span", null, { style: bar + ";transform:rotate(-45deg)" }),
+      ]);
+    }
+    // 리스트 한 줄: 설명 · 이름판(머리 그림) · 번호 칸(칸 그림 + 위에 올린 카드). C.listImg = { head, cell }
+    //  o = { name, cap, vals, scale(1=칸 90px), hl:[칸 번호], hlColor:'orange'|'green', start(번호 시작, 0부터), cont(이어지는 줄: 이름판 자리 비움) }
+    //  카드는 칸 위에 통째로 올리고, 번호 · 이름은 그림 속 작은 판 위에 흰 판을 따로 그려 가운데 맞춤
     function listRow(o) {
       var k = o.scale || 1, LI = C.listImg || {};
       var cw = Math.round(90 * k), ch = Math.round(79 * k), hw = Math.round(88 * k);
-      var cdw = Math.max(18, Math.round(42 * k)), cdh = Math.max(19, Math.round(44 * k)), peek = Math.max(12, Math.round(27 * k));
+      var cdw = Math.max(18, Math.round(42 * k)), cdh = Math.max(19, Math.round(44 * k)), peek = cdh + Math.round(4 * k);
+      var nw = Math.max(24, Math.round(34 * k)), nh = Math.max(16, Math.round(20 * k));
       var cells = o.vals.map(function (v, i) {
         var hl = (o.hl || []).indexOf(i) >= 0;
         return h("span", "es-lr-cell" + (hl ? " hl " + (o.hlColor || "orange") : ""), { style: "width:" + cw + "px;height:" + (ch + peek) + "px" }, [
-          h("span", "es-lr-card" + (v === "×" ? " x" : ""), { text: v, style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px;font-size:" + Math.max(v === "×" ? 15 : 11, Math.round((v === "×" ? 34 : 21) * k)) + "px" }),
+          h("span", "es-lr-card", { style: "left:" + Math.round((cw - cdw) / 2) + "px;width:" + cdw + "px;height:" + cdh + "px" }, [markEl(v, cdw)]),
           h("img", null, { src: (C.assetBase || A) + LI.cell, alt: "", style: "width:" + cw + "px;height:" + ch + "px" }),
-          h("span", "es-lr-no", { text: String(i + 1 + (o.start || 0)), style: "font-size:" + Math.round(14 * Math.max(k, .85)) + "px;bottom:" + Math.round(6 * k) + "px" }),
+          h("span", "es-lr-no", { text: String(i + 1 + (o.start || 0)), style: "left:" + Math.round((cw - nw) / 2) + "px;top:" + (peek + Math.round(.859 * ch) - Math.round(nh / 2)) + "px;width:" + nw + "px;height:" + nh + "px;font-size:" + Math.max(11, Math.round(13 * k)) + "px" }),
         ]);
       });
       return h("div", "es-lr", null, [
         o.cap != null ? h("span", "es-lr-cap", { html: o.cap, style: "width:" + Math.round(104 * Math.max(k, .85)) + "px;padding-bottom:" + Math.round(22 * k) + "px" }) : null,
         o.cont ? h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px", "aria-hidden": "true" }) : h("span", "es-lr-head", { style: "width:" + hw + "px;height:" + ch + "px" }, [
           h("img", null, { src: (C.assetBase || A) + LI.head, alt: "", style: "width:" + hw + "px;height:" + ch + "px" }),
-          h("span", "es-lr-name", { text: o.name, style: "font-size:" + Math.round(17 * Math.max(k, .8)) + "px;top:" + Math.round(12 * k) + "px" }),
+          h("span", "es-lr-name", { text: o.name, style: "left:" + Math.round(hw * .08) + "px;top:" + Math.round(ch * .1) + "px;width:" + Math.round(hw * .84) + "px;height:" + Math.round(ch * .3) + "px;font-size:" + Math.max(13, Math.round(17 * k)) + "px" }),
         ]),
       ].concat(cells));
     }
@@ -800,16 +813,26 @@
         h("span", "es-pkl-count", { text: F.onCount(n) }),
         h("button", "es-primary es-pkl-send", { type: "button", disabled: s.solved ? "" : null, on: { click: function () { pkSend(id); } } }, F.sendBtn),
       ]);
-      var msgKids, msgCls = "es-pkl-msg";
-      if (state === "done") { msgCls += " green"; msgKids = [h("div", null, { text: cm.done })]; }
+      var msgKids, msgCls = "es-pkl-msg", face = C.assets.keeperDefault;
+      if (state === "done") { msgCls += " green"; face = C.assets.keeperPraise; msgKids = [h("div", null, { text: cm.done })]; }
       else if (state === "wrong") {
-        msgCls += " orange";
+        msgCls += " orange"; face = C.assets.keeperSurprise;
         msgKids = [h("div", null, { text: typeof cm.wrong === "function" ? cm.wrong(n) : cm.wrong })];
         if (s.tries >= 2) msgKids.push(h("div", "es-cover-help2", { text: cm.help2 }));
       } else msgKids = [h("div", null, { text: cm.start })];
+      // cm.host: 아래 띠에 안내 캐릭터 + 말풍선으로 안내 (빈 곳을 채우고, 상태에 따라 표정이 바뀜)
+      var msg = cm.host
+        ? h("div", msgCls + " host", null, [
+            h("span", "es-pkl-host", null, [
+              h("img", null, { src: A + face, alt: keeperAlt(ALT.keeperLobby) }),
+              cm.host.plate ? h("span", "es-lb es-plate", { text: cm.host.plate.text, style: cm.host.plate.style }) : null,
+            ]),
+            h("div", "es-pkl-say", { "aria-live": "polite" }, msgKids),
+          ])
+        : h("div", msgCls, null, msgKids);
       return h("div", "es-ebody es-pklists", null, [
         h("div", "es-pkl-top", null, [panel, right]),
-        h("div", msgCls, null, msgKids),
+        msg,
       ]);
     }
 

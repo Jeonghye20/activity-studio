@@ -61,7 +61,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
     var h = x.h, A = x.A, ten = card.vals.length > 5;
     return h("div", "ox-vars" + (ten ? " ten" : ""), null, card.vals.map(function (v, i) {
       return h("span", "ox-vb", null, [
-        h("span", "ox-cd" + (v === X ? " x" : ""), { text: v }),
+        h("span", "ox-cd", null, [x.mark(v, ten ? 28 : 36)]),
         h("img", null, { src: A + "box-var.png", alt: "" }),
         h("span", "ox-vn", { text: "기록" + (i + 1) }),
       ]);
@@ -218,7 +218,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
       inst: "결승 진출자 [[민서의 답안]]을 채점해 보자.",
       shuffle: false,                 // 번호가 곧 뜻이라 자리를 섞지 않음
       lists: {
-        scale: 1.1,
+        scale: 1.0,
         lead: "같은 번호끼리 두 리스트를 견주어, 답이 같으면 [[맞힘]]을 누르자.",
         rows: [
           { key: "a", name: "정답", cap: "문제의 답" },
@@ -245,6 +245,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
         start: "채점 기계 서랍 안에 금고 열쇠 조각이 있습니다. [맞힘]을 하나 누를 때마다 점수등이 하나 켜집니다. 점수를 맞게 세고 [점수 확인]을 누르면 서랍이 열립니다.",
         wrong: function (n) { return "서랍이 열리지 않습니다. 지금 점수는 " + n + "점입니다. 1번부터 5번까지 같은 번호끼리 하나씩 다시 견주어 보자."; },
         help2: "정답과 기록이 둘 다 ◯이거나 둘 다 ×인 번호만 맞힌 문제입니다.",
+        host: {},
         done: "3점이 맞습니다. 서랍이 열리고 금고 열쇠 조각이 나왔습니다.",
       },
     },

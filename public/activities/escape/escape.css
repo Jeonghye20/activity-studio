@@ -834,15 +834,22 @@
 .es-lr-cap { flex: none; font-size: 13px; font-weight: 700; color: var(--sub); line-height: 1.35; word-break: keep-all; }
 .es-lr-head { position: relative; flex: none; }
 .es-lr-head img, .es-lr-cell img { display: block; }
-.es-lr-name { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; color: var(--ink); }
+.es-lr-name, .es-lr-no {
+  position: absolute; box-sizing: border-box; background: #fff; border: 2px solid var(--ink);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--ink); line-height: 1;
+}
+.es-lr-name { border-radius: 6px; }
+.es-lr-no { border-radius: 5px; }
+.es-mk-o { display: block; border: solid var(--ink); border-radius: 50%; box-sizing: border-box; }
+.es-mk-x { display: block; position: relative; }
+.es-mk-x > span { position: absolute; background: var(--ink); }
 .es-lr-cell { position: relative; flex: none; margin-left: -3px; border-radius: 8px; }
 .es-lr-cell img { position: absolute; left: 0; bottom: 0; }
 .es-lr-card {
   position: absolute; top: 0; z-index: 0;
   background: #fff; border: 2.5px solid var(--ink); border-radius: 6px; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--ink); line-height: 1;
+  display: flex; align-items: center; justify-content: center;
 }
-.es-lr-no { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; color: var(--ink); }
 .es-lr-cell.hl { outline: 3px solid var(--orange); outline-offset: 1px; background: #ffe8cc; }
 .es-lr-cell.hl.green { outline-color: var(--green); background: #d3f9d8; }
 
@@ -885,6 +892,19 @@
 }
 .es-pkl-msg.green { color: var(--green); }
 .es-pkl-msg.orange { color: var(--orange-ink); }
+.es-pkl-msg.host { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 18px; padding: 0 28px; }
+.es-pkl-host { position: relative; flex: none; width: 150px; height: 136px; overflow: hidden; align-self: flex-end; }
+.es-pkl-host img { display: block; width: 150px; height: auto; }   /* 단상 위 상반신만 보임 */
+.es-pkl-say {
+  position: relative; align-self: center; flex: 1 1 auto; max-width: 640px;
+  background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink);
+  padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; line-height: 1.6;
+}
+.es-pkl-say::before {
+  content: ""; position: absolute; left: -14px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
+  background: #fff; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(45deg);
+}
+.es-pkl-msg.host .es-cover-help2 { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .es-pkl-machine.shake, .es-pkl-piece { animation: none; } }
 
 /* 금고 문 (door.layout.kind = 'safe') */
