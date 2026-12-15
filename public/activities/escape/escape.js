@@ -928,7 +928,7 @@
 
       // 장면 글 줄
       body.append(h("div", "es-scene-line", null, [
-        h("span", "es-scene-chip" + (sqArrived(id) ? " arrive" : ""), { text: sqArrived(id) ? CA.arriveChip : CA.sceneChip }),
+        h("span", "es-scene-chip" + (sqArrived(id) ? " arrive" : ""), { text: sqArrived(id) ? CA.arriveChip : (typeof CA.sceneChip === "function" ? CA.sceneChip(st[id].step + 1, CA.scenes.length) : CA.sceneChip) }),
         h("span", "es-scene-text", null, [sqTextFrag(id)]),
       ]));
 

@@ -187,7 +187,7 @@ window.ESCAPE_CONTENTS = window.ESCAPE_CONTENTS || {};
     shelf: {
       kind: "sequence",
       inst: "카트가 멈춘 곳마다 알맞은 [[리스트 작업 이름표]]를 붙여 보자.",
-      sceneChip: "지금 장면",
+      sceneChip: function (n, total) { return "상황 " + n + "/" + total; },
       arriveChip: "도착",
       guide: "이름표를 눌러 빛나는 칸에 붙입니다.",
       wrong: "이름표가 떨어졌습니다. 책이 늘었는지, 없어졌는지, 이름이 바뀌었는지 살펴보자.",
