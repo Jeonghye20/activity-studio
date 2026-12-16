@@ -1,0 +1,126 @@
+/* =========================================================
+   소리에 반응하는 애니메이션 장치 — repair.css 와 다른 모양만.
+   공통(간판·요청서·설명서 틀·블록 기본·보기·아래 줄)은 repair.css 를 그대로 쓴다.
+   ========================================================= */
+.cl-root{ --blk-logic:#0b7285; --blk-sound:#c2255c; }
+
+/* 두 칸 비율: 왼쪽 장치 칸 넓게 */
+.cl-cols{grid-template-columns:356px minmax(0,1fr)}
+
+/* ---------- 커팅 매트 + 장치 ---------- */
+.cl-mat{
+  background:
+    linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px) 0 0/22px 22px,
+    linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px) 0 0/22px 22px,
+    #0fa678;
+  border-radius:14px;padding:16px 14px 14px;
+}
+.cl-device-wrap{display:flex;justify-content:center;margin-bottom:12px}
+.cl-device{position:relative;width:224px;height:168px}
+.cl-dev-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.cl-led-grid{
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  display:grid;grid-template-columns:repeat(5,12px);gap:4px;z-index:2;
+}
+.cl-led-grid i{width:12px;height:12px;border-radius:2px;background:#2c3756}
+.cl-led-grid i.on{background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}
+/* 춤추는 동안 살짝 흔들림 + 음표 */
+.cl-device.dancing{animation:cl-sway .62s ease-in-out infinite}
+@keyframes cl-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.cl-notes{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.cl-note{position:absolute;top:26px;font-size:19px;color:#c2255c;opacity:0;font-weight:700}
+.cl-note.n0{left:26px}.cl-note.n1{left:84px}.cl-note.n2{left:140px}.cl-note.n3{left:188px}
+.cl-device.dancing .cl-note{animation:cl-float 1.5s ease-out infinite}
+.cl-device.dancing .cl-note.n1{animation-delay:.35s}
+.cl-device.dancing .cl-note.n2{animation-delay:.7s}
+.cl-device.dancing .cl-note.n3{animation-delay:1.05s}
+@keyframes cl-float{0%{opacity:0;transform:translateY(0) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translateY(-52px) scale(1.1)}}
+
+/* ---------- 소리 크기 막대 ---------- */
+.cl-soundbar{background:#fff;border:1.5px solid #d5dbe3;border-radius:12px;padding:10px 14px 22px;margin-top:4px}
+.cl-sb-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.cl-sb-name{font-size:13.5px;font-weight:700;color:#5d6880}
+.cl-sb-val{font-size:20px;font-weight:800;color:#14181f;font-variant-numeric:tabular-nums}
+.cl-sb-val.loud{color:#e8590c}
+.cl-sb-track{position:relative;height:12px;border-radius:7px;background:#eef1f5}
+.cl-sb-fill{position:absolute;left:0;top:0;height:100%;border-radius:7px;background:#74b816;transition:width .2s}
+.cl-sb-fill.loud{background:#f76707}
+.cl-sb-mark{position:absolute;top:-4px;width:2px;height:20px;background:#343a5c;transform:translateX(-1px)}
+.cl-sb-marklabel{position:absolute;top:16px;font-size:11px;font-weight:700;color:#343a5c;transform:translateX(-50%);white-space:nowrap}
+
+/* ---------- 매트 버튼 두 개 (박수 치기 · 다시 켜기) ---------- */
+.cl-mat-row{display:flex;gap:10px;margin-top:12px}
+.cl-clap-btn,.cl-power-btn{
+  flex:1;height:52px;border-radius:12px;font-size:16px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.cl-clap-btn{background:#fff;border:1px solid #e3e9e6;color:var(--green-d);box-shadow:0 3px 6px rgba(20,24,31,.14)}
+.cl-clap-btn:hover{background:#f3fbf8}
+.cl-power-btn{background:var(--green-d);border:1px solid var(--green-d);color:#fff}
+.cl-power-btn:hover{background:#066d4e}
+
+/* ---------- 값 줄 (멜로디 · 작동 시작) ---------- */
+.cl-values .vv.sm{font-size:16px;line-height:1.3}
+.cl-note-ic,.cl-flag-ic{width:46px;height:46px;flex:none;display:grid;place-items:center;background:#fff0f3;border-radius:10px}
+.cl-note-ic svg,.cl-flag-ic svg{width:28px;height:28px}
+.cl-flag-ic.on{background:#ffe3e3}
+
+/* ---------- 조수 로봇 + 남색 말풍선 ---------- */
+.cl-say{display:flex;align-items:flex-start;gap:10px;margin-top:16px}
+.cl-bot{width:66px;height:66px;object-fit:contain;flex:none;align-self:center}
+.cl-bubble{
+  position:relative;flex:1;min-height:58px;display:flex;align-items:center;
+  background:var(--navy);color:#fff;border-radius:14px;padding:12px 16px;
+}
+.cl-bubble-tail{position:absolute;left:-8px;top:50%;margin-top:-8px;width:0;height:0;border:8px solid transparent;border-right-color:var(--navy);border-left:0}
+.cl-bubble-text{font-size:15.5px;line-height:1.75;text-align:left}
+.cl-say.green .cl-bubble{box-shadow:0 0 0 2px #69db7c inset}
+.cl-say.orange .cl-bubble{box-shadow:0 0 0 2px #ffa94d inset}
+
+/* ---------- 블록: 논리·소리 색 + 재생 칩 ---------- */
+.rp-blk.logic{background:var(--blk-logic)}
+.rp-blk.sound{background:var(--blk-sound)}
+.rp-tool.logic{background:var(--blk-logic)}
+.rp-tool.sound{background:var(--blk-sound)}
+.rp-blk .cell-c{background:rgba(0,0,0,.26);border-radius:5px;padding:2px 9px;font-size:14px;font-weight:700}
+/* 만약 묶음 (논리 색 세로띠) */
+.cl-if{margin-top:1px}
+.cl-if-top{
+  display:inline-flex;align-items:center;min-height:38px;padding:7px 16px 7px 14px;
+  background:var(--blk-logic);color:#fff;border-radius:7px 14px 7px 7px;font-size:14.5px;font-weight:700;white-space:nowrap;
+}
+.cl-if-wrap{border-left:4px solid var(--blk-logic);margin-left:12px;padding:8px 0 2px 12px;display:flex;flex-direction:column;gap:7px}
+/* 블록 안 작은 LED 그림 */
+.cl-mini-led{display:inline-grid;grid-template-columns:repeat(5,4px);gap:1px;background:#0b1020;padding:3px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.cl-mini-led i{width:4px;height:4px;background:#39406b;border-radius:1px}
+.cl-mini-led i.on{background:#ff8787}
+
+/* ---------- 지시 3 · 4 (왼쪽 칸) ---------- */
+.cl-inst3{padding:12px 0 0}
+.cl-choices{grid-template-columns:1fr;gap:10px}
+.cl-choice-wrap{display:flex;flex-direction:column}
+.cl-choice{font-size:15.5px;padding:13px 15px}
+.cl-choice-txt{flex:1}
+.cl-choice-reason{
+  margin-top:7px;font-size:13.5px;font-weight:600;color:#8a4b00;
+  background:#fff4e6;border:1px solid #ffd8a8;border-radius:10px;padding:8px 12px;line-height:1.5;
+}
+.cl-inst4{margin-top:14px}
+.cl-test-btn{margin-top:2px;height:48px;font-size:15px}
+
+/* ---------- 아래 줄 잠금 안내 ---------- */
+.cl-lock{margin-left:auto;font-size:14px;font-weight:700;color:#8a93a6}
+
+/* ---------- 설명서 한 쪽 ---------- */
+.cl-manual-rows{display:flex;flex-direction:column;gap:14px;padding:4px 0 2px}
+.cl-manual-row{display:flex;gap:16px;align-items:baseline;font-size:20px;line-height:1.5}
+.cl-manual-name{flex:none;width:64px;font-weight:800;color:var(--green-d);font-size:20px}
+.cl-manual-desc{flex:1}
+
+/* 접힌 태블릿 안 LED 사람 그림 */
+.cl-ledperson{width:40px;height:40px;flex:none}
+
+@media (prefers-reduced-motion: reduce){
+  .cl-device.dancing{animation:none}
+  .cl-device.dancing .cl-note{animation:none;opacity:0}
+}
