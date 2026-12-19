@@ -647,7 +647,7 @@
   },
   {
     "id": "ws-clapdance",
-    "cardImg": "/activities/cards/repair-scene.jpg",
+    "cardImg": "/activities/cards/clap-scene.jpg",
     "unit": "Ⅰ-2-03",
     "title": "박수에도 춤추지 않는 캐릭터",
     "type": "practice",
@@ -665,7 +665,7 @@
       "온라인"
     ],
     "wrapOn": false,
-    "heroImg": "/activities/repair/assets/repair-scene-wide.jpg",
+    "heroImg": "/activities/repair/assets/clap-scene-wide.jpg",
     "heroFit": "cover",
     "sections": [
       {

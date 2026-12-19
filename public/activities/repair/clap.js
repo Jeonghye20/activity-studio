@@ -462,7 +462,8 @@
     }
     function memoTextFrag(r) {
       var k = r.memoKey;
-      if (allDone()) return memoFrag(C.memo.allDone);
+      // 다 마쳐도 로봇 말은 마지막 요청의 'afterTest'("장치가 설명서대로 움직입니다.")를 그대로 둔다.
+      // (마무리 안내는 두 칸 아래 마무리 카드에서만 보여 중복을 없앤다)
       if (k === "hint") return memoFrag(r.def.hints[Math.max(0, r.hintsSeen - 1)]);
       if (k === "fixed") return memoFrag(r.def.memoFixed);
       if (k === "discover") return memoFrag(r.def.discover);
@@ -512,8 +513,23 @@
       // 4) 두 칸
       board.append(colsEl(r));
 
-      // 5) 아래 줄
+      // 5) 마무리 카드 (세 요청을 모두 고친 뒤, 두 칸 아래 폭 전체)
+      if (allDone()) board.append(finishEl());
+
+      // 6) 아래 줄
       board.append(bottomEl());
+    }
+
+    // 마무리 카드: 바구니 그림 / 글 두 줄 / 메이크코드 버튼 (가로 폭 전체)
+    function finishEl() {
+      return h("div", "cl-finish", null, [
+        h("img", "cl-finish-pic", { src: "assets/prop-tray.png", alt: "" }),
+        h("div", "cl-finish-txt", null, [
+          h("div", "l1", { text: C.ui.allDoneLine1 }),
+          h("div", "l2", { text: C.ui.allDoneLine2 }),
+        ]),
+        h("a", "rp-btn-green cl-finish-btn", { href: C.ui.makecodeUrl, target: "_blank", rel: "noopener" }, [C.ui.makecode, extLinkIcon()]),
+      ]);
     }
 
     function reqRow(r) {
@@ -549,11 +565,11 @@
       }
       kids.push(mon);
       if (!st.manualOpen) {
-        kids.push(h("div", "rp-manual-side", null, [
+        kids.push(h("div", "rp-manual-side cl-manual-side", null, [
           h("div", "rp-tablet-thumb", null, [
             h("div", "rp-tablet-bezel", null, [
               h("div", "rp-tablet-screen", null, [
-                spanHTML(ledPersonSvg()),
+                h("img", null, { src: "assets/prop-dance-device.png", alt: "" }),
                 h("div", "rp-tablet-lines", null, [h("i"), h("i"), h("i"), h("i")]),
               ]),
             ]),
@@ -577,7 +593,10 @@
             h("span", "t1", { text: C.ui.manualTitle }),
             h("button", "close", { type: "button", on: { click: function () { st.manualOpen = false; render(); } } }, C.ui.manualClose),
           ]),
-          h("div", "cl-manual-rows", null, rows),
+          h("div", "cl-manual-body", null, [
+            h("div", "cl-manual-rows", null, rows),
+            h("img", "cl-manual-pic", { src: "assets/prop-dance-device.png", alt: "" }),
+          ]),
         ]),
         h("div", "rp-home-bar"),
       ]));
@@ -620,23 +639,21 @@
       if (!show) return wrap;
 
       if (r.done) {
-        // 완료 카드가 지시 3·4 자리를 대신한다
+        // 완료 카드가 지시 3·4 자리를 대신한다 (두 줄 배치)
         var friend = "fr-" + friendKey(r.def.name) + "-happy";
-        wrap.append(h("div", "rp-done-card show", null, [
-          h("img", "rp-done-friend", { src: "assets/" + friend + ".png", alt: "" }),
-          h("div", "rp-done-txt", null, [
-            h("div", "h", { text: "✓ 수리 끝 · " + r.def.name }),
-            h("div", "s", { text: r.def.done }),
+        wrap.append(h("div", "rp-done-card cl-done-card show", null, [
+          h("div", "cl-done-main", null, [
+            h("div", "cl-done-row1", null, [
+              h("img", "cl-done-friend", { src: "assets/" + friend + ".png", alt: "" }),
+              h("div", "cl-done-h", { text: "✓ 수리 끝 · " + r.def.name }),
+            ]),
+            h("div", "cl-done-row2", null, [
+              h("div", "cl-done-bubble", { text: "“" + r.def.done + "”" }),
+              h("img", "cl-done-stamp", { src: "assets/prop-stamp.png", alt: "" }),
+            ]),
           ]),
-          h("img", "rp-done-stamp", { src: "assets/prop-stamp.png", alt: "" }),
+          h("img", "cl-done-tech", { src: "assets/tech-praise.png", alt: "" }),
         ]));
-        if (allDone()) {
-          wrap.append(h("div", "rp-allwrap show", null, [
-            h("img", null, { src: "assets/prop-tray.png", alt: "" }),
-            h("div", "t", { text: C.ui.allDoneProp }),
-            h("a", "rp-btn-green", { href: C.ui.makecodeUrl, target: "_blank", rel: "noopener", style: "text-decoration:none" }, C.ui.makecode),
-          ]));
-        }
         return wrap;
       }
 
@@ -696,6 +713,7 @@
     function friendKey(name) { return name === "하윤" ? "hayun" : name === "도현" ? "dohyun" : "seoa"; }
     function clapIcon() { return spanHTML('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l-3 3 3 3 4-2"/><path d="M17 11l3 3-3 3-4-2"/><path d="M9 10l3-5 3 5"/><path d="M12 5v6"/></svg>'); }
     function powerIcon() { return spanHTML('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.5 7a8 8 0 1 0 11 0"/></svg>'); }
+    function extLinkIcon() { return spanHTML('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:2px"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'); }
     function noteSvg() { return '<svg viewBox="0 0 24 24" fill="#c2255c"><path d="M9 17a3 3 0 1 1-2-2.83V5l10-2v9.5a3 3 0 1 1-2-2.3V6.3L9 7.6z"/></svg>'; }
     function flagSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="#d01c3f" stroke-width="2.2" stroke-linejoin="round"><path d="M6 21V4h10l-2 3 2 3H6"/></svg>'; }
     function wifiSvg() { return spanHTML('<svg width="15" height="12" viewBox="0 0 24 18" fill="#cfd4e0"><path d="M12 15a2 2 0 110 4 2 2 0 010-4zM5 9a10 10 0 0114 0l-2 2a7 7 0 00-10 0zM1 5a16 16 0 0122 0l-2 2a13 13 0 00-18 0z"/></svg>'); }

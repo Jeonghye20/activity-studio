@@ -120,6 +120,61 @@
 /* 접힌 태블릿 안 LED 사람 그림 */
 .cl-ledperson{width:40px;height:40px;flex:none}
 
+/* ---------- (4) 블록을 ㄷ자로 감싸기 (박수만) ---------- */
+/* 머리 + 왼쪽 세로띠 + 아래 받침으로 안쪽 블록을 감싼다 (문양 활동지 반복 블록과 같은 방식) */
+.cl-root .rp-hat-top{border-radius:7px 7px 0 0}
+.cl-root .rp-hat-wrap{
+  border-left-width:8px;border-bottom:8px solid var(--blk-blue);
+  border-radius:0 0 0 10px;padding:8px 12px 10px;margin-left:0;
+}
+.cl-root .rp-hat-wrap.purple{border-left-color:var(--blk-purple);border-bottom-color:var(--blk-purple)}
+/* 만약 묶음도 ㄷ자로 ('무한반복' 안에서 두 겹으로 감싼다) */
+.cl-root .cl-if-top{border-radius:7px 7px 0 0}
+.cl-root .cl-if-wrap{
+  border-left-width:8px;border-bottom:8px solid var(--blk-logic);
+  border-radius:0 0 0 10px;padding:8px 12px 10px;margin-left:0;
+}
+
+/* ---------- (1) 수리 완료 카드 — 두 줄 배치 ---------- */
+.cl-done-card.show{display:block}
+.cl-done-card{position:relative;min-height:190px;padding:16px 84px 16px 16px}
+.cl-done-row1{display:flex;align-items:center;gap:12px}
+.cl-done-friend{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px var(--green-d);flex:none}
+.cl-done-h{font-family:'Jua','Noto Sans KR';font-size:18px;color:var(--green-d);white-space:nowrap}
+.cl-done-row2{display:flex;align-items:flex-start;gap:10px;margin-top:12px}
+.cl-done-bubble{
+  position:relative;flex:1;background:#fbfffd;border:1.5px solid #bfe6d5;border-radius:12px;
+  padding:10px 12px;font-size:16px;font-weight:600;line-height:1.5;color:#14181f;
+}
+/* 말풍선 꼬리: 위쪽 얼굴 쪽을 가리킨다 */
+.cl-done-bubble::before{content:"";position:absolute;left:22px;top:-9px;width:0;height:0;border:9px solid transparent;border-bottom-color:#bfe6d5;border-top:0}
+.cl-done-bubble::after{content:"";position:absolute;left:23px;top:-7px;width:0;height:0;border:8px solid transparent;border-bottom-color:#fbfffd;border-top:0}
+.cl-done-stamp{width:56px;height:56px;object-fit:contain;transform:rotate(-12deg);flex:none}
+.cl-done-tech{position:absolute;right:8px;bottom:6px;height:96px;object-fit:contain;pointer-events:none}
+
+/* ---------- (2) 마무리 카드 — 두 칸 아래 폭 전체 ---------- */
+.cl-finish{
+  display:flex;align-items:center;gap:18px;margin:14px 24px 0;
+  border:2.5px dashed var(--green-d);border-radius:16px;padding:16px 20px;background:#f1fbf7;
+}
+.cl-finish-pic{width:120px;height:120px;object-fit:contain;flex:none}
+.cl-finish-txt{flex:1;min-width:0}
+.cl-finish-txt .l1{font-size:18px;font-weight:800;color:#14181f}
+.cl-finish-txt .l2{font-size:16px;font-weight:600;color:var(--sub);margin-top:4px}
+.cl-finish-btn{flex:none;height:48px;padding:0 20px;font-size:16px;white-space:nowrap;text-decoration:none}
+
+/* ---------- (6) 설명서 태블릿 그림 ---------- */
+/* 접힌 태블릿: 기울여도 잘리지 않게 여백 + 화면에 장치 그림 */
+.cl-manual-side{padding:10px 6px 0}
+.cl-manual-side .rp-tablet-thumb{transform:rotate(-4deg);margin:6px auto 0}
+.rp-tablet-screen img{width:46px;height:46px;object-fit:contain}
+/* 펼친 설명서: 글 옆에 장치 그림 */
+.cl-manual-body{display:flex;gap:20px;align-items:center}
+.cl-manual-body .cl-manual-rows{flex:1;min-width:0}
+.cl-manual-pic{width:150px;height:150px;object-fit:contain;flex:none}
+/* 설명서 첫 줄 '켜기' 왼쪽 작은 점(태블릿 카메라) 숨김 */
+.cl-root .rp-tablet::before{display:none}
+
 @media (prefers-reduced-motion: reduce){
   .cl-device.dancing{animation:none}
   .cl-device.dancing .cl-note{animation:none;opacity:0}
