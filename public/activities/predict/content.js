@@ -23,8 +23,6 @@ window.PREDICT_CONTENTS = {
 
     ui: {
       predictTag: "예상",
-      penObj: "연필 오브젝트",
-      page124: "교과서 124쪽", page125: "교과서 125쪽",
       varSide: "변의 개수", varLen: "변의 길이", varTurn: "회전 횟수",
       outerLabel: "바깥", innerLabel: "안",
       drawn: (n) => `그린 선 ${n}`,
@@ -53,23 +51,37 @@ window.PREDICT_CONTENTS = {
       example: "안쪽 반복은 다각형 하나를 그리고, 바깥쪽 반복은 그 다각형을 돌려 가며 여러 번 그립니다.",
     },
 
+    // 4단계: 정리하기 (마지막 단계)
+    summary: {
+      tab: "4. 정리하기",
+      goBtn: "정리하러 가기",
+      lockTab: "3번을 마치면 열립니다",
+      q: "세 문양을 떠올리며, 안쪽 반복과 바깥쪽 반복이 하는 일을 나누어 설명해 보자.",
+      cards: [
+        { inner: 4, outer: 6, side: 30, cap: "1. 안쪽 4번 · 바깥 6번" },
+        { inner: 4, outer: 10, side: 30, cap: "2. 안쪽 4번 · 바깥 10번" },
+        { inner: 3, outer: 8, side: 30, cap: "3. 안쪽 3번 · 바깥 8번" },
+      ],
+      guide: "안쪽 반복과 바깥쪽 반복이 하는 일을 적어 보세요.",
+    },
+
     answersBanner: "정답 보기 중입니다. 학생 화면에는 보이지 않습니다.",
 
     problems: [
       {
-        tab: "1. 선은 몇 개일까", variableBlock: false, page: "page124",
+        tab: "1. 선은 몇 개일까", variableBlock: false,
         innerN: 4, outerN: 6, side: 145, moveVal: 100, innerRot: 90, outerRot: 60, stepMs: 150,
         startHat: "시작하기 버튼을 클릭했을 때",
-        question: "연필은 선을 모두 몇 개 그립니까?",
+        question: "연필이 그리는 선은 모두 몇 개일까요?",
         choices: [{ t: "6개" }, { t: "10개" }, { t: "24개" }], answer: 2,
         result: "24개",
         explain: "바깥쪽 반복이 한 번 도는 동안 안쪽 반복은 네 번 돕니다. 그래서 6 × 4 = 24개입니다.",
       },
       {
-        tab: "2. 어떤 문양일까", variableBlock: true, page: "page125",
+        tab: "2. 어떤 문양일까", variableBlock: true,
         innerN: 4, outerN: 10, side: 145, moveVal: 50, innerRot: 90, outerRot: 36, stepMs: 90,
         startHat: "오브젝트를 클릭했을 때",
-        question: "실행하면 어떤 문양이 나옵니까?",
+        question: "프로그램을 실행하면 연필은 어떤 문양을 그릴까요?",
         shapeChoices: [
           { inner: 10, outer: 4, side: 24, label: "첫째 문양" },
           { inner: 4, outer: 10, side: 30, label: "둘째 문양" },
@@ -79,10 +91,10 @@ window.PREDICT_CONTENTS = {
         explain: "안쪽 반복이 사각형 하나를 그리고, 바깥쪽 반복이 사각형을 돌려 가며 10번 그립니다.",
       },
       {
-        tab: "3. 값은 얼마일까", variableBlock: true, page: "page125", pick: true,
+        tab: "3. 값은 얼마일까", variableBlock: true, pick: true,
         side: 82, moveVal: 50, stepMs: 120,
         startHat: "오브젝트를 클릭했을 때",
-        question: "도화지의 흐린 문양을 그리려면 어떤 값을 넣어야 합니까?",
+        question: "연필이 도화지의 흐린 문양과 같은 문양을 그리려면, 두 변수에 어떤 값을 넣어야 할까요?",
         target: { inner: 3, outer: 8 },
         valueChoices: [
           { inner: 8, outer: 3, t: "변의 개수 8, 회전 횟수 3" },

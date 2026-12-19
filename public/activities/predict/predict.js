@@ -87,9 +87,10 @@
     var board = h("div", "pd-board");
     root.append(board);
 
-    function cur() { return st.probs[st.cur]; }
+    function cur() { return st.probs[st.cur]; } // st.cur===3 이면 정리 화면(문항 없음)
     function doneCount() { return st.probs.filter(function (p) { return p.done; }).length; }
     function allDone() { return st.probs.every(function (p) { return p.done; }); }
+    function summaryUnlocked() { return st.probs[2].done || st.answers; } // 3번을 마치면 정리 열림
     function explainOk() { return st.explainText.replace(/\s/g, "").length >= 10; }
     function finished() { return allDone() && explainOk(); }
 
@@ -167,7 +168,7 @@
     }
 
     function gotoProblem(i) {
-      clearTimer(cur());
+      if (st.probs[st.cur]) clearTimer(st.probs[st.cur]);
       st.cur = i; render();
     }
     function nextProblem() {
@@ -278,15 +279,15 @@
         var last = i === p.k - 1 && !p.ranDone;
         parts.push('<line x1="' + s.x1 + '" y1="' + s.y1 + '" x2="' + s.x2 + '" y2="' + s.y2 + '" stroke="' + (last ? "#e8590c" : "#1c2a5e") + '" stroke-width="3.2" stroke-linecap="round"/>');
       }
-      parts.push('</svg>');
-      var kids = [spanHTML(parts.join(""))];
-      // 연필
+      // 연필: 심 끝을 방금 그은 선의 끝점(x2,y2)에 정확히 두고, 몸통은 도화지 안쪽(중심)을 향하게 그려 종이 밖으로 나가지 않는다
       if (p.choice != null && p.k > 0 && p.k < p.total) {
         var s2 = p.segs[p.k - 1];
-        var ang = Math.atan2(s2.y2 - s2.y1, s2.x2 - s2.x1) * 180 / Math.PI;
-        var pen = h("div", "pd-pencil", { style: "left:" + (s2.x2 / CW * 100) + "%;top:" + (s2.y2 / CH * 100) + "%;transform:translate(-2px,-100%) rotate(" + ang + "deg)" }, [spanHTML(pencilSvg())]);
-        kids.push(pen);
+        // 로컬 +Y(몸통)가 (끝점→중심) 방향을 향하도록: d = atan2(x2−CX, CY−y2)
+        var d = Math.atan2(s2.x2 - CX, CY - s2.y2) * 180 / Math.PI;
+        parts.push(pencilSvg(s2.x2, s2.y2, d));
       }
+      parts.push('</svg>');
+      var kids = [spanHTML(parts.join(""))];
       kids.push(h("span", "pd-tape l"), h("span", "pd-tape r"));
       kids.push(h("span", "pd-drawn", { text: C.ui.drawn(p.k) }));
       return h("div", "pd-paper", null, kids);
@@ -320,19 +321,22 @@
 
     // ---- 결과 줄 ----
     function resultEl(p) {
-      var show = p.ranDone || st.answers;
-      var theme = st.answers ? "" : (p.correct ? "green" : "orange");
+      // 결과 줄은 처음부터 보인다. 실행 전엔 남색 기본, 실행 뒤 맞으면 초록·다르면 주황.
+      var theme = (p.ranDone && !st.answers) ? (p.correct ? "green" : "orange") : "";
       var botKey = p.ranDone ? (p.correct ? "praise" : "surprise") : "default";
       var lines = [];
       if (p.ranDone) {
         lines.push(h("div", "pd-rline", null, [h("span", "pd-rk", { text: C.ui.mine }), h("span", null, { text: minePredict(p) })]));
         lines.push(h("div", "pd-rline", null, [h("span", "pd-rk", { text: C.ui.resultLabel }), h("span", null, { text: resultText(p) })]));
       }
-      if (p.ranDone || st.answers) lines.push(h("div", "pd-rexplain", { text: p.def.explain }));
-      var robot = p.ranDone
-        ? (p.def.pick && !p.correct ? C.robot.wrong3 : (p.correct ? C.robot.right : C.robot.wrong))
-        : (p.choice != null ? C.robot.afterPredict : C.robot.intro);
-      return h("div", "pd-result " + theme + (show ? " show" : ""), null, [
+      // 3번은 틀렸을 때 설명(정답)을 숨긴다. 맞았거나 1·2번이거나 정답 보기면 보인다.
+      if (st.answers || (p.ranDone && (!p.def.pick || p.correct))) lines.push(h("div", "pd-rexplain", { text: p.def.explain }));
+      var robot;
+      if (p.ranDone) robot = p.def.pick && !p.correct ? C.robot.wrong3 : (p.correct ? C.robot.right : C.robot.wrong);
+      else if (p.k > 0) robot = C.robot.stepping;        // 그리는 중
+      else if (p.choice != null) robot = C.robot.afterPredict;
+      else robot = C.robot.intro;
+      return h("div", "pd-result " + theme + " show", null, [
         h("img", "pd-bot", { src: "/activities/repair/assets/bot-" + botKey + ".png", alt: "조수 로봇" }),
         h("div", "pd-result-body", null, [
           h("div", "pd-robot", null, [hlFrag(robot)]),
@@ -351,28 +355,40 @@
       return p.def.result;
     }
 
-    // ---- 설명 쓰기 ----
-    function explainEl() {
-      var show = allDone() || st.answers;
-      var wrap = h("div", "pd-explain" + (show ? " show" : ""));
-      if (!show) return wrap;
-      wrap.append(h("div", "pd-explain-q", { text: C.explain.prompt }));
-      var ta = h("textarea", "pd-explain-ta", { rows: "3", placeholder: "안쪽 반복과 바깥쪽 반복이 하는 일을 적어 보세요." });
+    // ---- 4단계: 정리 화면 ----
+    function summaryEl() {
+      var S = C.summary;
+      var cards = S.cards.map(function (c) {
+        return h("div", "pd-sum-card", null, [
+          h("div", "pd-sum-fig", null, [spanHTML(miniSvg(c.inner, c.outer, c.side))]),
+          h("div", "pd-sum-cap", { text: c.cap }),
+        ]);
+      });
+      var ta = h("textarea", "pd-explain-ta", { rows: "3", placeholder: S.guide });
       ta.value = st.explainText;
       ta.addEventListener("input", function () { st.explainText = ta.value; updateBottom(); emit(); });
-      wrap.append(ta);
-      if (st.answers) wrap.append(h("div", "pd-explain-ex", null, [h("b", null, { text: "예시 답 " }), C.explain.example]));
-      return wrap;
+      var kids = [
+        h("div", "pd-sum-q", { text: S.q }),
+        h("div", "pd-sum-cards", null, cards),
+        ta,
+      ];
+      if (st.answers) kids.push(h("div", "pd-explain-ex", null, [h("b", null, { text: "예시 답 " }), C.explain.example]));
+      return h("div", "pd-summary", null, kids);
     }
 
     // ---- 아래 줄 ----
     function bottomEl() {
-      var p = cur();
       var right;
-      if (finished()) right = h("span", "pd-donemsg", { text: C.ui.doneMsg });
-      else if (allDone()) right = h("span", "pd-lock", { text: C.ui.lockExplain });
-      else if (p.done) right = h("button", "pd-next ready", { type: "button", on: { click: nextProblem } }, C.ui.nextBtn);
-      else right = h("span", "pd-lock", { text: C.ui.lockResult });
+      if (st.cur === 3) {                                   // 정리 화면
+        right = finished()
+          ? h("span", "pd-donemsg", { text: C.ui.doneMsg })
+          : h("span", "pd-lock", { text: C.ui.lockExplain });
+      } else {
+        var p = cur();
+        if (!p.done) right = h("span", "pd-lock", { text: C.ui.lockResult });
+        else if (summaryUnlocked()) right = h("button", "pd-next ready", { type: "button", on: { click: function () { gotoProblem(3); } } }, C.summary.goBtn);
+        else right = h("button", "pd-next ready", { type: "button", on: { click: nextProblem } }, C.ui.nextBtn);
+      }
       return h("div", "pd-bottom", null, [
         h("span", "pd-progress", null, [progressFrag()]),
         right,
@@ -400,11 +416,28 @@
       return h("div", "pd-runrow", null, [step, run]);
     }
 
+    // 머리 줄 (문제 3 + 정리 1 = 탭 4개)
+    function headRowEl() {
+      var tabs = st.probs.map(function (pr, i) {
+        return h("button", "pd-tab" + (i === st.cur ? " on" : ""), { type: "button", on: { click: function () { gotoProblem(i); } } },
+          [pr.done ? h("span", "tick", { text: "✓" }) : null, pr.def.tab]);
+      });
+      var open = summaryUnlocked();
+      var sumKids = finished() ? [h("span", "tick", { text: "✓" })] : (open ? [] : [spanHTML(lockSvg())]);
+      sumKids.push(C.summary.tab);
+      tabs.push(h("button", "pd-tab sum" + (st.cur === 3 ? " on" : "") + (open ? "" : " locked"),
+        { type: "button", disabled: open ? null : "", "aria-disabled": open ? null : "true", title: open ? null : C.summary.lockTab,
+          on: { click: function () { if (open) gotoProblem(3); } } }, sumKids));
+      return h("div", "pd-headrow", null, [
+        h("div", "pd-title", null, [spanHTML(patternIconSvg()), h("span", "t", { text: C.title })]),
+        h("div", "pd-tabs", null, tabs),
+      ]);
+    }
+
     // ================= 렌더 =================
     function render() {
       root.classList.toggle("answers", st.answers);
       board.innerHTML = "";
-      var p = cur();
 
       // 정답 보기 띠
       board.append(h("div", "pd-ans-banner", null, [
@@ -412,26 +445,21 @@
         C.answersBanner,
       ]));
 
-      // 1) 머리 줄
-      var tabs = st.probs.map(function (pr, i) {
-        return h("button", "pd-tab" + (i === st.cur ? " on" : ""), { type: "button", on: { click: function () { gotoProblem(i); } } },
-          [pr.done ? h("span", "tick", { text: "✓" }) : null, pr.def.tab]);
-      });
-      board.append(h("div", "pd-headrow", null, [
-        h("div", "pd-title", null, [spanHTML(patternIconSvg()), h("span", "t", { text: C.title })]),
-        h("div", "pd-tabs", null, tabs),
-      ]));
+      board.append(headRowEl());
+
+      if (st.cur === 3) {            // 4단계: 정리 화면
+        board.append(summaryEl());
+        board.append(bottomEl());
+        return;
+      }
+
+      var p = cur();
 
       // 2) 예상 칸
       board.append(predictEl(p));
 
-      // 3) 두 칸
-      var leftKids = [
-        h("div", "pd-codebar", null, [
-          h("span", "pd-codebar-l", { text: C.ui.penObj }),
-          h("span", "pd-codebar-r", { text: C.ui[p.def.page] }),
-        ]),
-      ];
+      // 3) 두 칸 (블록 칸 맨 위 띠 없음: 2·3번은 변수 칸, 1번은 블록부터)
+      var leftKids = [];
       if (p.def.variableBlock) leftKids.push(varsEl(p));
       leftKids.push(blockEl(p));
       leftKids.push(countersEl(p));
@@ -441,16 +469,24 @@
       // 4) 결과 줄
       board.append(resultEl(p));
 
-      // 5) 설명 쓰기
-      board.append(explainEl());
-
-      // 6) 아래 줄
+      // 5) 아래 줄
       board.append(bottomEl());
     }
 
     // ---- SVG ----
-    function pencilSvg() {
-      return '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><rect x="10.5" y="2" width="3" height="14" fill="#f4b400"/><rect x="10.5" y="2" width="3" height="3" fill="#e86a2b"/><polygon points="10.5,16 13.5,16 12,20" fill="#e3bb8a"/><polygon points="11.4,18.4 12.6,18.4 12,20" fill="#333"/></g></svg>';
+    // 도화지 SVG 안에 그리는 연필. 심 끝이 (cx,cy)에 닿고, 로컬 +Y(몸통)가 deg 방향을 향한다. 길이 ~60.
+    function pencilSvg(cx, cy, deg) {
+      return '<g transform="translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ') rotate(' + deg.toFixed(1) + ')" aria-hidden="true">' +
+        '<polygon points="-6,16 6,16 0,0" fill="#e3bb8a"/>' +
+        '<polygon points="-2.6,7 2.6,7 0,0" fill="#333"/>' +
+        '<rect x="-6" y="16" width="12" height="36" fill="#f4b400"/>' +
+        '<rect x="-6" y="16" width="12" height="4" fill="#e86a2b"/>' +
+        '<rect x="-6" y="52" width="12" height="4" fill="#b0b7c3"/>' +
+        '<rect x="-6" y="56" width="12" height="5" rx="2" fill="#f08a5d"/>' +
+        '</g>';
+    }
+    function lockSvg() {
+      return '<svg class="pd-lockico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     }
     function patternIconSvg() {
       var segs = buildSteps(4, 6, 12, 90, 60, 0, 0);
