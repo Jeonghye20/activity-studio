@@ -216,8 +216,10 @@
       var k = r.memoKey;
       if (k === "hint") return memoFrag(r.def.hints[Math.max(0, r.hintsSeen - 1)]);
       if (k === "fixed") return memoFrag(r.def.memoFixed);
-      var map = { intro: C.memo.intro, touched: C.memo.touched, again: C.memo.again, pickPrompt: C.memo.pickPrompt, choiceRight: C.memo.choiceRight, choiceWrong: C.memo.choiceWrong, allDone: C.memo.allDone };
-      return memoFrag(allDone() ? C.memo.allDone : (map[k] || C.memo.intro));
+      // 다 마쳐도 로봇 말은 마지막 요청을 마쳤을 때의 문장을 그대로 둔다
+      // (마무리 카드와 같은 글이 두 번 보이지 않게 — 박수 활동지와 동일)
+      var map = { intro: C.memo.intro, touched: C.memo.touched, again: C.memo.again, pickPrompt: C.memo.pickPrompt, choiceRight: C.memo.choiceRight, choiceWrong: C.memo.choiceWrong };
+      return memoFrag(map[k] || C.memo.intro);
     }
     function memoTag(r, theme) {
       if (r.memoKey === "hint") return C.ui.memoHint(r.hintsSeen);
@@ -456,14 +458,7 @@
           }
           return el;
         });
-        var wrap = h("div", "rp-hat-wrap " + hatObj.kind, null, inner);
-        var hatBox = h("div", "rp-hat " + hatObj.kind + (r.lastHat === hat ? " ran" : ""), null, [
-          h("div", "rp-hat-top", { text: hatObj.label }),
-          h("span", "rp-ran-tag", { text: C.ui.justRan }),
-          wrap,
-        ]);
-        canvas.append(hatBox);
-        // 정답 보기: 버그 hat 아래에 바른 블록(초록) + "✓ 바른 블록" 이름표
+        // 정답 보기: 버그 hat 의 바른 블록(초록)을 감싼 틀 안에 넣는다 ("✓ 바른 블록" 이름표)
         if (st.answers && isBug && !r.blockFixed) {
           var correctInner = CORRECT[hat].map(function (bk) {
             var el = blockEl(bk, false, " fixed");
@@ -471,8 +466,15 @@
             if (t) { t.className = "rp-ans-tag right"; t.textContent = C.answers.rightTag; }
             return el;
           });
-          canvas.append(h("div", "rp-ans-right", null, correctInner));
+          inner.push(h("div", "rp-ans-right", null, correctInner));
         }
+        var wrap = h("div", "rp-hat-wrap " + hatObj.kind, null, inner);
+        var hatBox = h("div", "rp-hat " + hatObj.kind + (r.lastHat === hat ? " ran" : ""), null, [
+          h("div", "rp-hat-top", { text: hatObj.label }),
+          h("span", "rp-ran-tag", { text: C.ui.justRan }),
+          wrap,
+        ]);
+        canvas.append(hatBox);
       });
       return h("div", "rp-code", null, [
         h("div", "rp-code-top", null, [h("span", "tab", { text: C.ui.codeTab }), h("span", "nm", { text: C.deviceName })]),
@@ -515,12 +517,15 @@
           h("img", "rp-done-tech", { src: "assets/tech-praise.png", alt: "" }),
         ]));
       }
-      // 모두 마침
+      // 마무리 카드 (바구니 그림 / 글 두 줄 / 메이크코드 버튼) — 박수와 같은 모양
       if (allDone()) {
         wrap.append(h("div", "rp-allwrap show", null, [
-          h("img", null, { src: "assets/prop-tray.png", alt: "" }),
-          h("div", "t", { text: C.ui.allDoneProp }),
-          h("a", "rp-btn-green", { href: C.ui.makecodeUrl, target: "_blank", rel: "noopener", style: "text-decoration:none" }, C.ui.makecode),
+          h("img", "rp-finish-pic", { src: "assets/prop-tray.png", alt: "" }),
+          h("div", "rp-finish-txt", null, [
+            h("div", "l1", { text: C.ui.allDoneLine1 }),
+            h("div", "l2", { text: C.ui.allDoneLine2 }),
+          ]),
+          h("a", "rp-btn-green rp-finish-btn", { href: C.ui.makecodeUrl, target: "_blank", rel: "noopener" }, [C.ui.makecode, extLinkIcon()]),
         ]));
       }
       return wrap;
@@ -563,6 +568,7 @@
     // 운동 횟수 = 값을 담는 상자(위에서 비스듬히 본 상자: 윗면 연분홍, 앞 두 면 흰, 빨간 선)
     function isoBoxSvg() { return '<svg viewBox="0 0 40 40" fill="none" stroke="#d01c3f" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,5 35,13 20,21 5,13" fill="#ffc9c9"/><polygon points="5,13 20,21 20,37 5,29" fill="#ffffff"/><polygon points="35,13 20,21 20,37 35,29" fill="#ffffff"/></svg>'; }
     function wifiSvg() { return spanHTML('<svg width="15" height="12" viewBox="0 0 24 18" fill="#cfd4e0"><path d="M12 15a2 2 0 110 4 2 2 0 010-4zM5 9a10 10 0 0114 0l-2 2a7 7 0 00-10 0zM1 5a16 16 0 0122 0l-2 2a13 13 0 00-18 0z"/></svg>'); }
+    function extLinkIcon() { return spanHTML('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:2px"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'); }
 
     // 첫 그리기
     render();

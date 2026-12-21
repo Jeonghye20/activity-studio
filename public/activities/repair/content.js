@@ -39,7 +39,8 @@ window.REPAIR_CONTENT = {
     fixedCount: (n) => `고친 요청 ${n} / 3`,
     makecode: "메이크코드 열기",
     makecodeUrl: "https://makecode.microbit.org/",
-    allDoneProp: "수리를 모두 마쳤습니다. 이제 메이크코드에서 나만의 장치를 만들어 보자.",
+    allDoneLine1: "수리를 모두 마쳤습니다.",
+    allDoneLine2: "이제 메이크코드에서 나만의 장치를 만들어 보자.",
     memoTitle: "작업 메모",
     memoAgain: "다시 살펴보기",
     memoDone: "✓ 작업 메모",
@@ -93,7 +94,6 @@ window.REPAIR_CONTENT = {
     pickPrompt: "[[잘못된 블록 때문에 생긴 일]]을 골라 보세요.",
     choiceRight: "바르게 골랐습니다. [[고친 장치를 다시 눌러]] 확인해 보세요.",
     choiceWrong: "[[장치를 다시 눌러 보고]] 한 번 더 생각해 보세요.",
-    allDone: "수리를 모두 마쳤습니다. 이제 메이크코드에서 나만의 장치를 만들어 보자.",
   },
 
   // 요청 3개

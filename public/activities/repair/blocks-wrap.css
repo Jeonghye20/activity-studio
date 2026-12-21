@@ -1,0 +1,25 @@
+/* =========================================================
+   clap.css 의 감싸는 모양과 같은 규칙 — 운동 횟수 표시 장치(index.html)에만 적용.
+   공유 repair.css·clap.css 는 건드리지 않고, index.html 에서만 이 파일을 더 불러온다.
+   (1) '~할 때' 블록을 머리+왼쪽 세로띠+아래 받침으로 ㄷ자로 감싼다.
+   (2) 마무리 카드를 박수(cl-finish)와 같은 모양(바구니 그림 / 글 두 줄 / 버튼)으로.
+   ========================================================= */
+
+/* ---------- (1) 블록 ㄷ자 감싸기 ---------- */
+/* 머리의 오른쪽 깃발 모서리를 없애 틀 위에 납작하게 얹는다 */
+.rp-root .rp-hat-top{border-radius:7px 7px 0 0}
+/* 왼쪽 세로띠 + 아래 받침으로 안쪽 블록을 감싼다 */
+.rp-root .rp-hat-wrap{
+  border-left-width:8px;border-bottom:8px solid var(--blk-blue);
+  border-radius:0 0 0 10px;padding:8px 12px 10px;margin-left:0;
+}
+.rp-root .rp-hat-wrap.purple{border-left-color:var(--blk-purple);border-bottom-color:var(--blk-purple)}
+
+/* ---------- (2) 마무리 카드 — 바구니 그림 / 글 두 줄 / 메이크코드 버튼 ---------- */
+/* 틀(테두리·배경·자리)은 repair.css 의 .rp-allwrap 을 그대로 쓰고, 간격·자식만 맞춘다 */
+.rp-root .rp-allwrap{gap:18px;padding:16px 20px}
+.rp-root .rp-finish-pic{width:120px;height:120px;object-fit:contain;flex:none}
+.rp-root .rp-finish-txt{flex:1;min-width:0}
+.rp-root .rp-finish-txt .l1{font-size:18px;font-weight:800;color:#14181f}
+.rp-root .rp-finish-txt .l2{font-size:16px;font-weight:600;color:var(--sub);margin-top:4px}
+.rp-root .rp-finish-btn{flex:none;height:48px;padding:0 20px;font-size:16px;white-space:nowrap;text-decoration:none}
