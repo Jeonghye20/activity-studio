@@ -3,7 +3,8 @@
   'use strict';
   const TYPE = {
     concept: ['개념 확인', false], escape: ['탈출 게임', true], mystery: ['추리 게임', true],
-    practice: ['코드 탐구', false], analysis: ['자료 분석', false], discussion: ['토론·의견', false]
+    practice: ['코드 탐구', false], ailab: ['AI 실험실', false], design: ['문제 설계', false],
+    analysis: ['자료 분석', false], discussion: ['토론·의견', false]
   };
 
   function h(tag, attrs, kids) {

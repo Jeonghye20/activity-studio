@@ -7,6 +7,8 @@
 export type TypeKey =
   | 'concept'
   | 'practice'
+  | 'ailab'
+  | 'design'
   | 'mystery'
   | 'escape'
   | 'analysis'
@@ -51,6 +53,36 @@ export const TYPES: Record<TypeKey, TypeInfo> = {
       '12222222221.',
       '11111111111.',
       '.1.1.1.1.1..',
+    ],
+  },
+  ailab: {
+    name: 'AI 실험실', c: '#b07d00', d: '데이터로 AI 모델을 학습시키고 확인', n: 0,
+    art: [
+      '....1111....',
+      '.....11.....',
+      '.....11.....',
+      '....1221....',
+      '...122221...',
+      '..12222221..',
+      '..12233221..',
+      '..12222221..',
+      '..12222221..',
+      '...111111...',
+    ],
+  },
+  design: {
+    name: '문제 설계', c: '#27408b', d: '여러 알고리즘을 비교해 목적에 맞게 고르기', n: 0,
+    art: [
+      '............',
+      '....1111....',
+      '...122221...',
+      '...123321...',
+      '...122221...',
+      '....1221....',
+      '.....11.....',
+      '......1.....',
+      '....11.11...',
+      '...1.....1..',
     ],
   },
   mystery: {
@@ -131,7 +163,7 @@ export const TYPES: Record<TypeKey, TypeInfo> = {
 };
 
 export const ORDER: TypeKey[] = [
-  'concept', 'practice', 'mystery', 'escape', 'analysis', 'discussion',
+  'concept', 'practice', 'ailab', 'design', 'mystery', 'escape', 'analysis', 'discussion',
 ];
 
 /**

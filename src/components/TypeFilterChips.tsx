@@ -2,7 +2,7 @@
 
 import { TYPE_LABEL, WorksheetType } from '@/types/worksheet';
 
-const TYPES: WorksheetType[] = ['concept', 'escape', 'mystery', 'practice', 'analysis', 'discussion'];
+const TYPES: WorksheetType[] = ['concept', 'escape', 'mystery', 'practice', 'ailab', 'design', 'analysis', 'discussion'];
 
 interface Props {
   selected: WorksheetType | null;

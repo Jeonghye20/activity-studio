@@ -1,0 +1,174 @@
+/* =========================================================
+   AI 실험실 — 판 하나(.al-board). 폭 1040px.
+   판 바탕 연한 회백색 #f4f5f1, 진남색 테두리. 점무늬 없음.
+   ========================================================= */
+.al-root{
+  --navy:#1d2433; --yellow:#ffd43b; --purple:#6741d9;
+  --green:#2b8a3e; --orange:#e8890c; --line:#d7dae0;
+  color:#1d2433;font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;
+  font-size:15px;line-height:1.5;word-break:keep-all;
+}
+.al-root *{box-sizing:border-box;margin:0;padding:0}
+.al-root :where(button){font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-align:left}
+.al-root button:focus-visible,.al-root a:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.al-board{max-width:1040px;margin:0 auto;background:#f4f5f1;border:2px solid var(--navy);border-radius:20px;padding:20px 22px 18px}
+
+/* 정답 보기 띠 */
+.al-ans-banner{display:flex;align-items:center;gap:8px;background:var(--yellow);color:#5c4700;font-weight:800;font-size:14px;padding:10px 16px;border-radius:12px;margin-bottom:14px}
+
+/* 1) 남색 머리 띠 */
+.al-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:var(--navy);border-radius:14px;padding:14px 18px}
+.al-head-l{display:flex;flex-direction:column;gap:6px;min-width:0}
+.al-tag{align-self:flex-start;background:var(--yellow);color:#4a3a00;font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:999px}
+.al-tag.sm{font-size:12px;padding:2px 9px}
+.al-title{color:#fff;font-family:'Jua','Noto Sans KR';font-weight:400;font-size:24px;line-height:1.15}
+.al-stages{display:flex;gap:8px;flex-wrap:wrap}
+.al-stage{display:flex;align-items:center;gap:7px;background:#2b3450;color:#c6cde0;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
+.al-stage-no{width:20px;height:20px;border-radius:50%;background:#44506e;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.al-stage.on{background:var(--yellow);color:#4a3a00}
+.al-stage.on .al-stage-no{background:#4a3a00;color:var(--yellow)}
+.al-stage.done .al-stage-no{background:var(--green);color:#fff}
+
+/* 2) 연구원 줄 */
+.al-researcher{display:flex;align-items:center;gap:14px;margin-top:16px}
+.al-res-img{height:104px;width:auto;flex:none}
+.al-bubble{position:relative;flex:1;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:11px 16px}
+.al-researcher.surprise .al-bubble{border-color:var(--orange)}
+.al-researcher.praise .al-bubble{border-color:var(--green)}
+.al-bubble::before{content:"";position:absolute;left:-9px;top:28px;width:16px;height:16px;background:#fff;border-left:2px solid var(--navy);border-bottom:2px solid var(--navy);transform:rotate(45deg)}
+.al-researcher.surprise .al-bubble::before{border-color:var(--orange)}
+.al-researcher.praise .al-bubble::before{border-color:var(--green)}
+.al-bubble-who{display:block;font-size:12px;font-weight:700;color:#8a93a6;margin-bottom:2px}
+.al-bubble-say{font-size:15.5px;font-weight:600;line-height:1.45}
+
+/* 3) 지시 한 줄 */
+.al-instr{margin:16px 2px 4px;font-size:21px;font-weight:800;line-height:1.35}
+.al-hl{background:linear-gradient(transparent 55%,#e5dbff 55%);padding:0 2px;color:#4a2fb5;font-weight:800}
+
+/* 4) 본문 두 칸 */
+.al-cols-main{display:flex;gap:16px;align-items:flex-start;margin-top:12px}
+.al-left{width:300px;flex:none;display:flex;flex-direction:column;gap:14px}
+.al-right{flex:1;min-width:0}
+
+/* 왼쪽 — 대표 장면 + 지금 담을 카드 */
+.al-scene{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;border:2px solid var(--navy);display:block}
+.al-now-card{background:#fff;border:2px solid var(--purple);border-radius:14px;overflow:hidden}
+.al-now-head{background:#f1edff;color:#4a2fb5;font-weight:800;font-size:13px;padding:8px 14px;border-bottom:1px solid #e3dbff}
+.al-now-body{padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.al-now-top{display:flex;align-items:center;gap:12px}
+.al-sticker{object-fit:contain;flex:none}
+.al-wave{display:flex;align-items:center;gap:3px;height:32px}
+.al-wave-b{width:4px;border-radius:2px;background:var(--purple);opacity:.85}
+.al-now-name{font-size:26px;font-weight:800;text-align:center}
+.al-now-remain{font-size:13px;color:#6b7280;font-weight:600}
+.al-ans-class{margin-top:4px;background:#e6f4ea;color:var(--green);border:1px solid #b7e0c2;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:800}
+
+/* 왼쪽 — 소리 분류 모델 판 */
+.al-model{background:var(--navy);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.al-model-title{color:#fff;font-weight:800;font-size:15px;align-self:flex-start}
+.al-machine{width:150px;height:auto;display:block}
+.al-learn{min-height:44px;background:var(--yellow);color:#4a3a00;font-weight:800;font-size:15px;border-radius:10px;padding:0 18px}
+.al-learn:hover{filter:brightness(.97)}
+.al-learned{min-height:40px;display:flex;align-items:center;justify-content:center;border:2px solid #44506e;color:#c6cde0;font-weight:700;font-size:13.5px;border-radius:10px;padding:0 14px}
+.al-eval-head{color:#c6cde0;font-size:12.5px;font-weight:600;align-self:flex-start}
+.al-eval-boxes{display:flex;gap:7px}
+.al-eval-box{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:18px;font-weight:900}
+.al-eval-box.ok{background:#d3f9d8;color:var(--green)}
+.al-eval-box.diff{background:#ffe8cc;color:var(--orange)}
+.al-score-first{font-size:12px;font-weight:700;color:#c6cde0}
+.al-score{background:var(--yellow);color:#4a3a00;font-weight:800;font-size:17px;padding:6px 16px;border-radius:999px}
+.al-table{width:100%;background:#fff;border-radius:10px;overflow:hidden;border-collapse:collapse;font-size:11.5px;table-layout:auto}
+.al-table th{background:#eef1f6;color:#44506e;font-weight:800;padding:5px 6px;text-align:left;border-bottom:1px solid #e3e7ef;white-space:nowrap}
+.al-table td{padding:5px 6px;border-bottom:1px solid #eef1f6;white-space:nowrap}
+.al-table tr:last-child td{border-bottom:0}
+.al-td-test{font-weight:600}
+.al-td-actual{color:#4a5570;font-weight:600}
+.al-td-pred{font-weight:700;white-space:nowrap}
+.al-td-pred.ok{color:var(--green)}
+.al-td-pred.diff{color:var(--orange)}
+.al-pred-mark{font-weight:900}
+.al-pred-mark.ok{color:var(--green)}
+.al-pred-mark.diff{color:var(--orange)}
+
+/* 결과 한 줄 — 어두운 판 밖, 오른쪽 예상 카드 바로 위에 큰 글씨 */
+.al-why-big{margin-top:18px;background:#fff8e1;border:1px solid #ffe08a;border-left:4px solid var(--orange);border-radius:12px;padding:14px 16px;font-size:15.5px;font-weight:700;line-height:1.5;color:#7a4a00}
+
+/* 오른쪽 — 훈련 데이터 */
+.al-train-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.al-train-title{font-size:16px;font-weight:800}
+.al-train-guide{font-size:13px;color:#6b7280;font-weight:600}
+.al-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.al-col{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.al-col-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-weight:800;font-size:13px;width:100%}
+button.al-col-head.clickable{cursor:pointer;border:0}
+button.al-col-head.clickable:hover{filter:brightness(1.06)}
+.al-col-ct{font-size:12px;font-weight:700;opacity:.92;white-space:nowrap}
+.al-col-list{display:flex;flex-direction:column;gap:5px;padding:7px}
+.al-row{display:flex;align-items:center;gap:6px;border-radius:8px;padding:4px 7px;font-size:12px;min-height:44px}
+.al-row-nm{font-weight:600;min-width:0;white-space:nowrap}
+.al-row-pre{background:#f1f3f5;color:#495057}
+.al-row-stu{background:#f1edff;border:1.5px solid var(--purple);color:#3b2a8c}
+.al-row-moved{background:#fff0e0;border:1.5px solid var(--orange);color:#9a4a00}
+button.al-row{cursor:pointer}
+button.al-row:hover{filter:brightness(.97)}
+.al-row.wrong{border-style:dashed;border-color:var(--orange);background:#fff6ec;flex-wrap:wrap}
+.al-row-hint{flex-basis:100%;margin:2px 0 0 35px;font-size:11px;font-weight:800;color:var(--orange);line-height:1.3}
+.al-drop{margin:0 7px 7px;min-height:44px;border:2px dashed var(--purple);border-radius:9px;color:var(--purple);font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;text-align:center}
+.al-drop:hover{background:#f6f3ff}
+.al-drop.ghost{opacity:.5;cursor:default}
+
+/* 5) 예상 질문 */
+.al-predict{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.al-predict-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.al-tag.sm{background:var(--yellow);color:#4a3a00}
+.al-predict-q{font-size:16px;font-weight:800;line-height:1.4}
+.al-choices{display:flex;flex-direction:column;gap:10px}
+.al-choice-wrap{display:flex;flex-direction:column;gap:6px}
+.al-choice{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;border:2px solid var(--line);border-radius:11px;padding:10px 14px;font-size:15px;font-weight:600;background:#fff}
+.al-choice:hover{border-color:#b3b9c6}
+.al-radio{width:19px;height:19px;border-radius:50%;border:2px solid #b3b9c6;flex:none}
+.al-choice.sel .al-radio{border-color:var(--purple);background:radial-gradient(var(--purple) 42%,#fff 46%)}
+.al-choice.sel{border-color:var(--purple);background:#f6f3ff}
+.al-choice.ok{border-color:var(--green);background:#e8f8ec}
+.al-choice.ok .al-radio{border-color:var(--green);background:radial-gradient(var(--green) 42%,#fff 46%)}
+.al-choice.redo{border-color:var(--orange);background:#fff6ec}
+.al-choice.redo .al-radio{border-color:var(--orange);background:radial-gradient(var(--orange) 42%,#fff 46%)}
+.al-choice.is-correct{border-color:var(--green);background:#e8f8ec}
+.al-choice-txt{flex:1;min-width:0}
+.al-ans-tag{background:var(--green);color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.al-redo-tag{color:var(--orange);font-size:12.5px;font-weight:800;white-space:nowrap}
+.al-choice-ex{font-size:13.5px;color:#4b5563;font-weight:600;line-height:1.45;padding:0 4px 2px 32px}
+.al-move-row{display:flex;justify-content:flex-end;margin-top:14px}
+.al-move{min-height:44px;background:var(--purple);color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:0 20px}
+.al-move:hover{filter:brightness(1.06)}
+.al-pred-chosen{margin-top:12px;font-size:13.5px;color:#4b5563;font-weight:600;line-height:1.45}
+/* 훈련 데이터 아래 테두리 설명 범례 */
+.al-legend{margin-top:10px;display:flex;flex-direction:column;gap:3px}
+.al-leg{font-size:12px;font-weight:600;line-height:1.4}
+.al-leg.purple{color:#5a3fd0}
+.al-leg.orange{color:var(--orange)}
+/* 실험 뒤 접힌 예상 카드 */
+.al-predict.done{padding:14px 16px}
+.al-pred-result{font-size:14.5px;font-weight:700;line-height:1.45}
+.al-pred-result.ok{color:var(--green)}
+.al-pred-result.diff{color:var(--orange)}
+.al-pred-solve{margin-top:6px;font-size:13px;color:#4b5563;font-weight:600;line-height:1.45}
+
+/* 6) 마무리 카드 */
+.al-finish{margin-top:18px;background:#fff8e1;border:1px solid #ffe08a;border-radius:14px;padding:18px 20px}
+.al-finish-title{font-size:17px;font-weight:800;margin-bottom:8px}
+.al-finish-body{font-size:14.5px;color:#4b4635;font-weight:600;line-height:1.5;margin-bottom:6px}
+.al-finish-link{display:inline-flex;align-items:center;gap:2px;margin-top:6px;min-height:44px;color:var(--purple);font-weight:800;font-size:14.5px;text-decoration:none}
+.al-finish-link:hover{text-decoration:underline}
+.al-finish-note{margin-top:12px;font-size:12px;color:#9a8f66;font-weight:600}
+
+/* 7) 아래 줄 */
+.al-bottom{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.al-bottom-txt{font-size:13px;color:#6b7280;font-weight:600}
+
+@media (max-width:860px){
+  .al-cols-main{flex-direction:column}
+  .al-left{width:100%}
+  .al-cols{grid-template-columns:repeat(2,1fr)}
+}

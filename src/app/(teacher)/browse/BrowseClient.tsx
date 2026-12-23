@@ -14,13 +14,11 @@ const ALL_TYPES = ORDER as WorksheetType[];
 const FROM_LABEL: Record<string, string> = {
   recent: '최근 나온 활동지',
   spec:   '정보 특화 활동지',
-  shared: '선생님들이 공유한 활동',
   ai:     '인공지능 활동지',
 };
 const FROM_TITLE: Record<string, string> = {
   recent: '최근 나온 활동지 전체',
   spec:   '정보 특화 활동지 전체',
-  shared: '선생님들이 공유한 활동 전체',
   ai:     '인공지능 활동지 전체',
 };
 
@@ -33,7 +31,8 @@ export default function BrowseClient({ worksheets, unitMap }: Props) {
   const searchParams = useSearchParams();
   const from = searchParams.get('from') ?? '';
 
-  const [typeFilter, setTypeFilter] = useState<WorksheetType | null>(null);
+  // 홈 '프로그래밍 활동지' 전체 보기(from=code)로 오면 '코드 탐구' 칩을 선택한 상태로 시작
+  const [typeFilter, setTypeFilter] = useState<WorksheetType | null>(from === 'code' ? 'practice' : null);
   const [search,     setSearch]     = useState('');
 
   const baseList = useMemo(() => {
@@ -51,9 +50,6 @@ export default function BrowseClient({ worksheets, unitMap }: Props) {
         w => (w.type === 'escape' || w.type === 'mystery') && !specSet.has(w.id)
       );
       return [...pinned, ...rest];
-    }
-    if (from === 'shared') {
-      return worksheets.filter(w => w.type === 'concept');
     }
     if (from === 'ai') {
       // 인공지능 단원(Ⅳ) 활동지
@@ -75,7 +71,8 @@ export default function BrowseClient({ worksheets, unitMap }: Props) {
     return list;
   }, [baseList, typeFilter, search, unitMap]);
 
-  const sectionTitle = from ? (FROM_TITLE[from] ?? null) : null;
+  // from=code 는 유형 칩('코드 탐구')으로 표현하므로 제목·꼬리표를 띄우지 않는다
+  const sectionTitle = from && from !== 'code' ? (FROM_TITLE[from] ?? null) : null;
   const recentSet = useMemo(() => new Set(RECENT_IDS as readonly string[]), []);
 
   return (
@@ -116,7 +113,7 @@ export default function BrowseClient({ worksheets, unitMap }: Props) {
                 key={t}
                 label={TYPES[t as TypeKey].name}
                 pressed={typeFilter === t}
-                dotColor={`var(--${t})`}
+                dotColor={TYPES[t as TypeKey].c}
                 onClick={() => setTypeFilter(prev => prev === t ? null : t)}
               />
             ))}

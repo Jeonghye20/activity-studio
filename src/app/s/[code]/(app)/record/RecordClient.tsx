@@ -84,7 +84,7 @@ ALL_ACTS.forEach(a => {
 });
 
 // ─── 유형별 개수 ─────────────────────────────────────────────────────────────
-const TYPE_ORDER: WorksheetType[] = ['concept', 'escape', 'mystery', 'practice', 'analysis', 'discussion'];
+const TYPE_ORDER: WorksheetType[] = ['concept', 'escape', 'mystery', 'practice', 'ailab', 'design', 'analysis', 'discussion'];
 const TYPE_COUNTS: Record<string, number> = {};
 ALL_ACTS.forEach(a => {
   TYPE_COUNTS[a.type] = (TYPE_COUNTS[a.type] || 0) + 1;

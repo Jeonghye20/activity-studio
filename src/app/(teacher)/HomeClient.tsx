@@ -5,12 +5,15 @@ import Link from 'next/link';
 import type { WorksheetSummary } from '@/types/worksheet';
 import TypeCover from '@/components/TypeCover';
 import TypeTag from '@/components/TypeTag';
-import { type TypeKey } from '@/lib/types';
+import { TYPES, mix, type TypeKey } from '@/lib/types';
 import HomeSchoolTabs from '@/components/HomeSchoolTabs';
 import { RECENT_IDS } from '@/lib/homeLists';
 
 /* ── 인공지능 활동지 (활동지 찾기에 있는 활동지, 이 순서로) ── */
 const AI_IDS = ['ws-ai-ethics', 'ws-review', 'ws-ai-escape', 'ws-learning-data'] as const;
+
+/* ── 프로그래밍 활동지 (코드 탐구, 이 순서로) ── */
+const PROG_IDS = ['ws-clapdance', 'ws-nested', 'ws-exercise-counter', 'ws-sleeptemp'] as const;
 
 /* ── 범위 설정 ── */
 const SCOPE_KEY = 'activity_studio_scope';
@@ -154,8 +157,6 @@ function SectionHead({ id, title, sub, href, icon }: { id: string; title: string
 }
 
 /* ── 활동지 카드 ── */
-const EXCLUDE_IDS = ['ws-physical', 'ws-vault', 'ws-cs-escape', 'ws-robot', 'ws-privacy', 'ws-ramen'];
-
 function WsCard({ sheet, unitTitle, isNew, isPreparing }: { sheet: WorksheetSummary; unitTitle?: string; isNew?: boolean; isPreparing?: boolean }) {
   return (
     <Link href={`/worksheets/${sheet.id}`} className="ws-card2" style={{ textDecoration: 'none', position: 'relative' }}>
@@ -388,7 +389,7 @@ export default function HomeClient({ worksheets, unitMap }: Props) {
   /* 섹션용 데이터 */
   const recent     = (RECENT_IDS as readonly string[]).map(id => worksheets.find(w => w.id === id)).filter(Boolean).slice(0, 4) as WorksheetSummary[];
   const aiSheets   = (AI_IDS as readonly string[]).map(id => worksheets.find(w => w.id === id)).filter(Boolean) as WorksheetSummary[];
-  const shared     = worksheets.filter(w => w.type === 'concept').slice(0, 4);
+  const programming = (PROG_IDS as readonly string[]).map(id => worksheets.find(w => w.id === id)).filter(Boolean) as WorksheetSummary[];
   return (
     <>
       {showSetup && <SetupModal onDone={handleSetupDone} />}
@@ -566,21 +567,21 @@ export default function HomeClient({ worksheets, unitMap }: Props) {
           </div>
         </section>
 
-        {/* ── 선생님들이 공유한 활동 ── */}
-        <section className="sec sec-box" aria-labelledby="sec-shared">
+        {/* ── 프로그래밍 활동지 ── */}
+        <section className="sec sec-box" aria-labelledby="sec-prog">
           <SectionHead
-            id="sec-shared" title="선생님들이 공유한 활동"
-            sub="전국 정보 선생님들이 자기 수업에 맞게 고쳐 쓴 활동이에요."
-            href="/browse?from=shared"
+            id="sec-prog" title="프로그래밍 활동지"
+            sub="코드를 예상하고, 실행하고, 고쳐 보는 활동이에요."
+            href="/browse?from=code"
             icon={
-              <div style={{ width: 40, height: 40, borderRadius: 11, background: 'linear-gradient(135deg,#ffe4e6,#fecdd3)', display: 'grid', placeItems: 'center' }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#be123c" strokeWidth="2.2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              <div style={{ width: 40, height: 40, borderRadius: 11, background: `linear-gradient(135deg,${mix(TYPES.practice.c, 0.86)},${mix(TYPES.practice.c, 0.74)})`, display: 'grid', placeItems: 'center' }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={TYPES.practice.c} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
               </div>
             }
           />
           <div className="ws-grid4">
-            {shared.slice(0, 4).map(w => (
-              <WsCard key={w.id} sheet={w} unitTitle={unitMap[w.unit]} isPreparing={!EXCLUDE_IDS.includes(w.id)} />
+            {programming.map(w => (
+              <WsCard key={w.id} sheet={w} unitTitle={unitMap[w.unit]} />
             ))}
           </div>
         </section>
