@@ -50,8 +50,7 @@
 .ds-cols-main{display:flex;gap:16px;align-items:flex-start;margin-top:14px}
 
 /* ----- 보드판 지도 -----
-   판 바닥 = board-base.jpg(축제 테두리의 미니어처 공원). 회전목마는 spot-wheel.png 임시
-   (spot-carousel.png 가 들어오면 content.js 의 wheel img 만 바꾼다). */
+   판 바닥 = board-base.jpg(축제 테두리의 미니어처 공원). 회전목마 = spot-carousel.png. */
 .ds-map-wrap{flex:none}
 .ds-map-frame{display:flex;flex-direction:column;gap:10px;width:640px}
 .ds-boardmap{position:relative;background:#9bd8a5 url("assets/board-base.jpg") center/cover no-repeat;border:2px solid var(--edge);border-radius:18px;overflow:hidden;flex:none;box-shadow:0 5px 12px rgba(10,20,50,.22)}

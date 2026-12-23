@@ -17,7 +17,7 @@ window.DESIGN_CONTENTS.park = {
   sceneImg: "park-scene.jpg",
   spots: [
     { key: "gate",   name: "정문",     img: "spot-gate.png",   x: 103, y: 234, gate: true },
-    { key: "wheel",  name: "회전목마", img: "spot-wheel.png",  x: 227, y: 104, slot: 0 },
+    { key: "wheel",  name: "회전목마", img: "spot-carousel.png", x: 227, y: 104, slot: 0 },
     { key: "bumper", name: "범퍼카",   img: "spot-bumper.png", x: 269, y: 341, slot: 1 },
     { key: "viking", name: "바이킹",   img: "spot-viking.png", x: 498, y: 326, slot: 2 },
     { key: "train",  name: "은하열차", img: "spot-train.png",  x: 533, y: 111, slot: 3 },
