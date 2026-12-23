@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 설계 — 놀이공원 알고리즘 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="design.css">
+<style>
+  html,body{margin:0;background:#f4f6f8}
+  .ds-page{max-width:1040px;margin:0 auto;padding:22px 16px 40px}
+  html.embedded,html.embedded body{background:transparent}
+  html.embedded .ds-page{padding:4px}
+</style>
+</head>
+<body>
+  <div class="ds-page"><div id="app"></div></div>
+
+  <script src="content.js"></script>
+  <script src="design.js"></script>
+  <script>
+    var embedded = window.parent && window.parent !== window;
+    function toParent(msg){ if (embedded) window.parent.postMessage(msg, "*"); }
+    if (embedded) document.documentElement.classList.add("embedded");
+
+    var setName = new URLSearchParams(location.search).get("set") || "park";
+    var content = (window.DESIGN_CONTENTS && window.DESIGN_CONTENTS[setName]) || window.DESIGN_CONTENTS.park;
+    var startAnswers = new URLSearchParams(location.search).get("answers") === "1";
+
+    var inst = DesignStudio.mount(document.getElementById("app"), {
+      content: content,
+      answers: startAnswers,
+      embedded: embedded,
+      onChange: function (state) {
+        toParent({ source: "repair-engine", type: "state", cur: state.cur, allDone: state.allDone });
+        reportHeight();
+      },
+      onSolved: function () {
+        toParent({ source: "repair-engine", type: "solved" });
+      },
+    });
+
+    window.addEventListener("message", function (e) {
+      var d = e.data || {};
+      if (d.type === "repair:answers") inst.setAnswers(!!d.on);
+      else if (d.type === "repair:reset") inst.reset();
+      else if (d.type === "repair:get" && e.source) e.source.postMessage({ source: "repair-engine", type: "state", state: inst.getState() }, "*");
+    });
+
+    function reportHeight(){
+      if (!embedded) return;
+      var el = document.querySelector(".ds-page");
+      toParent({ source: "repair-engine", type: "height", height: Math.ceil(el.getBoundingClientRect().height) });
+    }
+    if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.querySelector(".ds-page"));
+    window.addEventListener("load", reportHeight);
+    toParent({ source: "repair-engine", type: "ready", state: inst.getState() });
+    reportHeight();
+  </script>
+</body>
+</html>

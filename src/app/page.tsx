@@ -66,19 +66,26 @@ export default function LandingPage() {
           고르고 · 바꾸고 · 사용하고
         </p>
 
-        {/* 유형 아이콘 줄 */}
-        <div className="type-icons" style={{ margin: '28px 0 30px' }} aria-hidden="true">
+        {/* 유형 아이콘 줄 — 카드 두 장 바깥 너비(2×259+31=549)에 양끝을 맞춤.
+            8칸을 균등 분할(정사각형, 간격 8), 좁아져도 줄바꿈하지 않음. */}
+        <div aria-hidden="true" style={{
+          margin: '28px 0 30px',
+          width: '100%',
+          maxWidth: 549,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(8, 1fr)',
+          gap: 8,
+        }}>
           {ORDER.map(k => (
             <div key={k} style={{
-              width: 72,
-              height: 72,
+              aspectRatio: '1 / 1',
               borderRadius: 10,
               background: 'rgba(255,255,255,.95)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-              <svg viewBox="0 0 96 64" width="64" height="46" fill="none">
+              <svg viewBox="0 0 96 64" width="82%" height="auto" fill="none" style={{ display: 'block' }}>
                 <TypeIconPaths type={k} color={TYPES[k].c} />
               </svg>
             </div>

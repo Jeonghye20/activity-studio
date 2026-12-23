@@ -1,4 +1,4 @@
-export type WorksheetType = 'concept' | 'escape' | 'mystery' | 'practice' | 'analysis' | 'discussion' | 'free';
+export type WorksheetType = 'concept' | 'escape' | 'mystery' | 'practice' | 'ailab' | 'design' | 'analysis' | 'discussion' | 'free';
 export type SectionRole = 'start' | 'main' | 'wrap';
 export type Situation = 'wrap' | 'quiz' | 'level' | 'focus';
 
@@ -85,6 +85,8 @@ export const TYPE_LABEL: Record<WorksheetType, string> = {
   escape: '탈출 게임',
   mystery: '추리 게임',
   practice: '코드 탐구',
+  ailab: 'AI 실험실',
+  design: '문제 설계',
   analysis: '자료 분석',
   discussion: '토론·의견',
   free: '자유형',
@@ -95,6 +97,8 @@ export const TYPE_GAME: Record<WorksheetType, boolean> = {
   escape: true,
   mystery: true,
   practice: false,
+  ailab: false,
+  design: false,
   analysis: false,
   discussion: false,
   free: false,

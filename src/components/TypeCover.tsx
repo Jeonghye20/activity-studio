@@ -15,6 +15,8 @@ const TYPE_BG: Record<string, string> = {
   escape:     'linear-gradient(145deg,#fde68a 0%,#fed7aa 60%,#fef3c7 100%)',
   mystery:    'linear-gradient(145deg,#c4b5fd 0%,#ddd6fe 55%,#f5f3ff 100%)',
   practice:   'linear-gradient(145deg,#6ee7b7 0%,#a7f3d0 55%,#d1fae5 100%)',
+  ailab:      'linear-gradient(145deg,#ffe066 0%,#ffec99 55%,#fff9db 100%)',
+  design:     'linear-gradient(145deg,#91a7ff 0%,#bac8ff 55%,#dbe4ff 100%)',
   analysis:   'linear-gradient(145deg,#5eead4 0%,#99f6e4 55%,#ccfbf1 100%)',
   discussion: 'linear-gradient(145deg,#fca5a5 0%,#fecdd3 55%,#ffe4e6 100%)',
   free:       'linear-gradient(145deg,#cbd5e1 0%,#e2e8f0 55%,#f8fafc 100%)',
@@ -87,6 +89,45 @@ function Illustration({ type }: { type: TypeKey }) {
         <rect x="140" y="62" width="18" height="5" rx="2.5" fill="#34d399" opacity=".6"/>
         <rect x="140" y="72" width="14" height="4" rx="2" fill="#10b981" opacity=".5"/>
         <rect x="140" y="80" width="16" height="4" rx="2" fill="#34d399" opacity=".45"/>
+      </>
+    );
+    case 'ailab': return (
+      <>
+        <ellipse cx="100" cy="62" rx="70" ry="50" fill="#f59f00" opacity=".16"/>
+        {/* 플라스크 목 */}
+        <rect x="92" y="18" width="16" height="30" rx="3" fill="#b07d00" opacity=".4"/>
+        <rect x="86" y="15" width="28" height="7" rx="3.5" fill="#b07d00" opacity=".6"/>
+        {/* 몸통 */}
+        <path d="M96 46h8l26 44a8 8 0 0 1-7 12H77a8 8 0 0 1-7-12l26-44Z" fill="#fbbf24" opacity=".32"/>
+        <path d="M96 46h8l26 44a8 8 0 0 1-7 12H77a8 8 0 0 1-7-12l26-44Z" stroke="#92600a" strokeWidth="3" fill="none" strokeLinejoin="round" opacity=".55"/>
+        {/* 액체 */}
+        <path d="M82 80h36l12 20a8 8 0 0 1-7 12H77a8 8 0 0 1-7-12l12-20Z" fill="#f59f00" opacity=".5"/>
+        {/* 거품 */}
+        <circle cx="94" cy="74" r="5" fill="#fff9db" opacity=".9"/>
+        <circle cx="106" cy="88" r="3.5" fill="#fff9db" opacity=".8"/>
+        <circle cx="100" cy="98" r="2.5" fill="#fff9db" opacity=".7"/>
+        {/* 소리 물결 */}
+        <path d="M150 50a16 16 0 0 1 0 22" stroke="#b07d00" strokeWidth="3" fill="none" strokeLinecap="round" opacity=".45"/>
+        <path d="M158 42a28 28 0 0 1 0 38" stroke="#b07d00" strokeWidth="3" fill="none" strokeLinecap="round" opacity=".28"/>
+        <circle cx="40" cy="40" r="4" fill="#fbbf24" opacity=".4"/>
+      </>
+    );
+    case 'design': return (
+      <>
+        <ellipse cx="100" cy="62" rx="74" ry="48" fill="#3b5bdb" opacity=".14"/>
+        {/* 지도 판 */}
+        <rect x="34" y="20" width="132" height="80" rx="12" fill="#4263eb" opacity=".12"/>
+        <rect x="34" y="20" width="132" height="80" rx="12" stroke="#27408b" strokeWidth="2.5" fill="none" opacity=".4"/>
+        {/* 경로 두 개(알고리즘 비교) */}
+        <path d="M58 86 L84 44 L120 74 L146 36" stroke="#27408b" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 6" opacity=".75"/>
+        <path d="M58 86 L96 90 L128 54 L146 36" stroke="#748ffc" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 6" opacity=".55"/>
+        {/* 지점 노드 */}
+        <circle cx="58" cy="86" r="7" fill="#27408b" opacity=".85"/>
+        <circle cx="84" cy="44" r="6" fill="#4263eb" opacity=".6"/>
+        <circle cx="120" cy="74" r="6" fill="#4263eb" opacity=".6"/>
+        <circle cx="146" cy="36" r="7" fill="#27408b" opacity=".85"/>
+        <circle cx="96" cy="90" r="5" fill="#748ffc" opacity=".55"/>
+        <circle cx="128" cy="54" r="5" fill="#748ffc" opacity=".55"/>
       </>
     );
     case 'analysis': return (
@@ -179,6 +220,27 @@ export function TypeIconPaths({ type, color }: { type: TypeKey; color: string })
         <circle cx="29" cy="18" r="2.5" fill={color} opacity=".5"/>
         <rect x="20" y="30" width="44" height="5" rx="2.5" fill={color} opacity=".5"/>
         <rect x="20" y="40" width="32" height="4.5" rx="2.25" fill={color} opacity=".38"/>
+      </>
+    );
+    case 'ailab': return (
+      <>
+        <rect x="44" y="12" width="8" height="15" rx="2" fill={color} opacity=".5"/>
+        <rect x="41.5" y="11" width="13" height="3" rx="1.5" fill={color} opacity=".7"/>
+        <path d="M46 27h4l12 21a4 4 0 0 1-3.5 6H37.5a4 4 0 0 1-3.5-6l12-21Z" fill={color} opacity=".2"/>
+        <path d="M46 27h4l12 21a4 4 0 0 1-3.5 6H37.5a4 4 0 0 1-3.5-6l12-21Z" stroke={color} strokeWidth="2.4" fill="none" strokeLinejoin="round"/>
+        <path d="M39.3 43h17.4l3 5.5a4 4 0 0 1-3.5 5.5H39.8a4 4 0 0 1-3.5-5.5l3-5.5Z" fill={color} opacity=".45"/>
+        <circle cx="47.5" cy="40" r="2.3" fill="white" opacity=".85"/>
+      </>
+    );
+    case 'design': return (
+      <>
+        <rect x="18" y="12" width="60" height="40" rx="6" fill={color} opacity=".12"/>
+        <rect x="18" y="12" width="60" height="40" rx="6" stroke={color} strokeWidth="2" fill="none" opacity=".4"/>
+        <path d="M30 44 L40 24 L58 40 L66 20" stroke={color} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 4" opacity=".7"/>
+        <circle cx="30" cy="44" r="4" fill={color} opacity=".85"/>
+        <circle cx="40" cy="24" r="4" fill={color} opacity=".65"/>
+        <circle cx="58" cy="40" r="4" fill={color} opacity=".65"/>
+        <circle cx="66" cy="20" r="4" fill={color} opacity=".85"/>
       </>
     );
     case 'analysis': return (

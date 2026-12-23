@@ -5,6 +5,8 @@ const THUMB_BG: Record<WorksheetType, string> = {
   escape:     '#fef3c7',
   mystery:    '#ede9fe',
   practice:   '#d1fae5',
+  ailab:      '#fff3bf',
+  design:     '#dbe4ff',
   analysis:   '#cffafe',
   discussion: '#fce7f3',
   free:       '#eef1f6',
@@ -15,6 +17,8 @@ const THUMB_COLOR: Record<WorksheetType, string> = {
   escape:     '#b45309',
   mystery:    '#7c3aed',
   practice:   '#1e7a46',
+  ailab:      '#b07d00',
+  design:     '#27408b',
   analysis:   '#0e7490',
   discussion: '#9d174d',
   free:       '#5d6880',
@@ -45,6 +49,8 @@ export default function TypeThumbnail({ type, height = 88 }: Props) {
       {type === 'escape'     && <EscapeSVG     color={c} />}
       {type === 'mystery'    && <MysterySVG    color={c} />}
       {type === 'practice'   && <PracticeSVG   color={c} />}
+      {type === 'ailab'      && <AiLabSVG      color={c} />}
+      {type === 'design'     && <DesignSVG     color={c} />}
       {type === 'analysis'   && <AnalysisSVG   color={c} />}
       {type === 'discussion' && <DiscussionSVG color={c} />}
     </div>
@@ -124,6 +130,43 @@ function PracticeSVG({ color }: { color: string }) {
       <path d="M30 34 l-7 4 7 4" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       <path d="M54 34 l7 4-7 4" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       <line x1="50" y1="30" x2="46" y2="46" stroke={color} strokeWidth="2" strokeLinecap="round" opacity=".6"/>
+    </svg>
+  );
+}
+
+function AiLabSVG({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 96 64" width="96" height="64" fill="none">
+      {/* 플라스크 목 */}
+      <rect x="44" y="12" width="8" height="15" rx="2" fill={color} opacity=".5"/>
+      <rect x="41.5" y="11" width="13" height="3" rx="1.5" fill={color} opacity=".7"/>
+      {/* 플라스크 몸통(원뿔) */}
+      <path d="M46 27h4l12 21a4 4 0 0 1-3.5 6H37.5a4 4 0 0 1-3.5-6l12-21Z" fill={color} opacity=".2"/>
+      <path d="M46 27h4l12 21a4 4 0 0 1-3.5 6H37.5a4 4 0 0 1-3.5-6l12-21Z" stroke={color} strokeWidth="2.4" fill="none" strokeLinejoin="round"/>
+      {/* 액체 */}
+      <path d="M39.3 43h17.4l3 5.5a4 4 0 0 1-3.5 5.5H39.8a4 4 0 0 1-3.5-5.5l3-5.5Z" fill={color} opacity=".45"/>
+      {/* 거품 */}
+      <circle cx="47.5" cy="40" r="2.3" fill="white" opacity=".85"/>
+      <circle cx="53" cy="47" r="1.8" fill="white" opacity=".7"/>
+      <circle cx="62" cy="20" r="3" fill={color} opacity=".3"/>
+      <circle cx="70" cy="30" r="2" fill={color} opacity=".22"/>
+    </svg>
+  );
+}
+
+function DesignSVG({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 96 64" width="96" height="64" fill="none">
+      {/* 지도 판 */}
+      <rect x="18" y="12" width="60" height="40" rx="6" fill={color} opacity=".12"/>
+      <rect x="18" y="12" width="60" height="40" rx="6" stroke={color} strokeWidth="2" opacity=".4"/>
+      {/* 경로(점선) */}
+      <path d="M30 44 L40 24 L58 40 L66 20" stroke={color} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 4" opacity=".7"/>
+      {/* 지점 노드 */}
+      <circle cx="30" cy="44" r="4" fill={color} opacity=".85"/>
+      <circle cx="40" cy="24" r="4" fill={color} opacity=".65"/>
+      <circle cx="58" cy="40" r="4" fill={color} opacity=".65"/>
+      <circle cx="66" cy="20" r="4" fill={color} opacity=".85"/>
     </svg>
   );
 }

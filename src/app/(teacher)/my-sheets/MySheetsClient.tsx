@@ -12,6 +12,8 @@ const TYPE_THUMB: Record<string, { bg: string; dot: string }> = {
   escape:     { bg: '#fdf0e0', dot: '#e8890c' },
   mystery:    { bg: '#f0eaff', dot: '#7048e8' },
   practice:   { bg: '#e0f5ef', dot: '#0ca678' },
+  ailab:      { bg: '#fff3bf', dot: '#b07d00' },
+  design:     { bg: '#dbe4ff', dot: '#27408b' },
   analysis:   { bg: '#e0f5f8', dot: '#1098ad' },
   discussion: { bg: '#fce8ef', dot: '#d6336c' },
   free:       { bg: '#f3f4f6', dot: '#5d6880' },
